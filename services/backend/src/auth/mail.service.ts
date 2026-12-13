@@ -73,6 +73,33 @@ export class MailService {
     });
   }
 
+  sendDeletionScheduled(to: string, when: Date, cancellable: boolean) {
+    this.send(
+      to,
+      'Your COMMIT account will be deleted',
+      `Your COMMIT account and everything in it will be permanently deleted on ${when.toUTCString()}. You have been signed out on all devices.\n\n${cancellable ? 'Changed your mind? Sign in to COMMIT before then and the deletion is cancelled.' : 'This was started by COMMIT support. To stop it, reply through COMMIT support before then.'}\n\nDeleting your account does not cancel an App Store or Google Play subscription. Cancel it in your store account settings.`,
+      'deletion_scheduled',
+    );
+  }
+
+  sendDeletionCancelled(to: string) {
+    this.send(
+      to,
+      'Your COMMIT account deletion was cancelled',
+      'You signed in, so your COMMIT account will not be deleted. If this was not you, reset your password now.',
+      'deletion_cancelled',
+    );
+  }
+
+  sendAccountDeleted(to: string) {
+    this.send(
+      to,
+      'Your COMMIT account was deleted',
+      'Your COMMIT account and its data have been permanently deleted. Thank you for using COMMIT.',
+      'account_deleted',
+    );
+  }
+
   /** Awaited: the CLI and the invite call report a failed send instead of losing the link. */
   sendAdminSetup(to: string, name: string, link: string) {
     return this.transport.sendMail({

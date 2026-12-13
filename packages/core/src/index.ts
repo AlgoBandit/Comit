@@ -9,3 +9,4 @@ export * from './validation/ai.js';
 export * from './validation/sharing.js';
 export * from './validation/billing.js';
 export * from './validation/admin.js';
+export * from './validation/privacy.js';

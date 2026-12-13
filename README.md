@@ -2,7 +2,7 @@
 
 Personal commitment management: capture, track and fulfil promises between you and other people. iOS + Android (Expo/React Native), NestJS + PostgreSQL backend, AI-assisted capture, admin web dashboard.
 
-**Status: Phase 7: admin console and support.** Admins sign in to a separate web console (password + authenticator app) to look up accounts (never commitment contents), suspend or restore them, answer support requests from the app, and read health, billing and audit data. Earlier phases: Share a commitment by email or link, with view/comment/edit access; reminders before and after deadlines (time-zone and DST correct); an in-app inbox with push and email by preference; proof files (photo or PDF) scanned for malware before anyone can open them. AI answers need `OPENAI_API_KEY` and `OPENAI_MODEL`; real push needs APNs/FCM keys in `services/backend/.env` (without them the inbox and email still work). Run the worker with `npm run start:worker -w @commit/backend`: it handles AI capture, file scans and the one-minute reminder tick. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
+**Status: Phase 8: security and privacy.** Users can download all their data as a ZIP and delete their account in the app (Profile → Privacy & data; 30 days to change their mind by signing in); old data is removed on a schedule. Phase 7: a separate admin console (password + authenticator app) to look up accounts (never commitment contents), suspend, restore or delete them, and answer support requests. Earlier phases: Share a commitment by email or link, with view/comment/edit access; reminders before and after deadlines (time-zone and DST correct); an in-app inbox with push and email by preference; proof files (photo or PDF) scanned for malware before anyone can open them. AI answers need `OPENAI_API_KEY` and `OPENAI_MODEL`; real push needs APNs/FCM keys in `services/backend/.env` (without them the inbox and email still work). Run the worker with `npm run start:worker -w @commit/backend`: it handles AI capture, file scans, data exports and the one-minute tick (reminders, account purges, retention). See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
 
 ## Local development
 
@@ -48,7 +48,10 @@ Checks (same as CI): `npm run format:check && npm run lint && npm run typecheck 
 - [Database design](documentation/DATABASE_SCHEMA.md)
 - [API design](documentation/API_DOCUMENTATION.md)
 - [Plans & entitlements](documentation/ENTITLEMENT_MATRIX.md)
-- [Threat model](documentation/THREAT_MODEL.md)
+- [Threat model & findings register](documentation/THREAT_MODEL.md)
+- [Security policy](documentation/SECURITY_POLICY.md)
+- [Privacy & data flow](documentation/PRIVACY_AND_DATA_FLOW.md)
+- [Data retention](documentation/DATA_RETENTION.md)
 - [Environment & external requirements](documentation/ENVIRONMENT_VARIABLES.md)
 - [Implementation status & roadmap](documentation/IMPLEMENTATION_STATUS.md)
 

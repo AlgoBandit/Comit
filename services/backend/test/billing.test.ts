@@ -13,6 +13,10 @@ const revenueCat: RevenueCatClient = {
     fetches++;
     return Promise.resolve(state.get(id) ?? { entitlements: {}, subscriptions: {} });
   },
+  deleteSubscriber: (id) => {
+    state.delete(id);
+    return Promise.resolve();
+  },
 };
 useApp({ revenueCat });
 beforeEach(() => {

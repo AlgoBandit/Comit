@@ -66,6 +66,11 @@ function ProfileForm({ me }: { me: Me }) {
         label={t('support.title')}
         onPress={() => router.push('/support')}
       />
+      <Button
+        variant="secondary"
+        label={t('privacy.title')}
+        onPress={() => router.push('/privacy')}
+      />
       <NotificationSettings />
       <ErrorMessage error={logout.error} />
       <Button

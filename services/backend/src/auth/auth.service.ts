@@ -5,6 +5,7 @@ import * as argon2 from 'argon2';
 import { ApiError, type AuthContext } from '../common/http.js';
 import { type Prisma, type EmailTokenPurpose } from '../generated/prisma/client.js';
 import { PrismaService, RedisService } from '../infra.js';
+import { PrivacyService } from '../privacy/privacy.service.js';
 import { MailService } from './mail.service.js';
 
 const MIN = 60_000;
@@ -38,6 +39,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly mail: MailService,
+    private readonly privacy: PrivacyService,
   ) {}
 
   // ---- registration & verification -------------------------------------------------------------
@@ -148,16 +150,22 @@ export class AuthService {
     await this.redis.del(failKey);
 
     // Only reachable with the correct password, so these do not leak account existence.
-    if (identity.user.status !== 'active')
+    const cancelling = canCancelDeletion(identity.user);
+    if (identity.user.status !== 'active' && !cancelling)
       throw new ApiError(403, 'ACCOUNT_UNAVAILABLE', 'This account is not active');
     if (!identity.user.emailVerifiedAt)
       throw new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email address first');
 
-    return this.prisma.$transaction(async (tx) => {
+    const tokens = await this.prisma.$transaction(async (tx) => {
+      // Signing in is how a user takes back their own deletion request.
+      if (cancelling && !(await this.privacy.cancel(tx, identity.userId, 'user', client.ip)))
+        throw new ApiError(403, 'ACCOUNT_UNAVAILABLE', 'This account is not active');
       await tx.user.update({ where: { id: identity.userId }, data: { lastLoginAt: new Date() } });
       await this.audit(tx, identity.userId, 'login', client);
       return this.createSession(tx, identity.userId, client);
     });
+    if (cancelling && identity.user.email) this.mail.sendDeletionCancelled(identity.user.email);
+    return tokens;
   }
 
   /** Rotates both tokens. Presenting an already-rotated refresh token revokes the session (likely theft). */
@@ -277,7 +285,9 @@ export class AuthService {
       where: { provider_providerSubject: { provider: 'password', providerSubject: email } },
       include: { user: true },
     });
-    if (!identity || identity.user.status !== 'active') return;
+    // A user who asked to delete their account can still reset, then sign in to cancel.
+    if (!identity || (identity.user.status !== 'active' && !canCancelDeletion(identity.user)))
+      return;
     const token = await this.prisma.$transaction((tx) =>
       this.issueEmailToken(tx, identity.userId, 'password_reset'),
     );
@@ -378,6 +388,9 @@ export class AuthService {
     await db.auditLog.create({ data: { userId, type, ip: client.ip?.slice(0, 64) } });
   }
 }
+
+const canCancelDeletion = (u: { status: string; deletionByAdmin: boolean }) =>
+  u.status === 'pending_deletion' && !u.deletionByAdmin;
 
 const invalidRefresh = () =>
   new ApiError(401, 'INVALID_REFRESH_TOKEN', 'Session expired. Please sign in again.');

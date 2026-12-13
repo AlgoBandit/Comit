@@ -198,6 +198,11 @@ describe('admin authorization and audit', () => {
       `/users/${randomUUID()}/suspend`,
       { justification: 'checking permissions only' },
     ],
+    'users:delete': [
+      'post',
+      `/users/${randomUUID()}/delete`,
+      { justification: 'checking permissions only' },
+    ],
     'billing:read': ['get', '/subscriptions'],
     'billing:sync': ['post', `/users/${randomUUID()}/subscription/sync`],
     'support:read': ['get', '/support/tickets'],

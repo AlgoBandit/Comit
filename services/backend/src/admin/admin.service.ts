@@ -8,6 +8,7 @@ import { ApiError } from '../common/http.js';
 import { CONFIG, type Config } from '../config.js';
 import { EVIDENCE_QUEUE } from '../evidence/evidence.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { EXPORT_QUEUE, PrivacyService } from '../privacy/privacy.service.js';
 import { PrismaService, RedisService, TICK_QUEUE } from '../infra.js';
 import { AdminAuthService } from './admin-auth.service.js';
 
@@ -30,10 +31,11 @@ export class AdminService implements OnModuleDestroy {
     private readonly redis: RedisService,
     private readonly billing: BillingService,
     private readonly auth: AdminAuthService,
+    private readonly privacy: PrivacyService,
     @Inject(CONFIG) private readonly config: Config,
   ) {
     this.queueRedis = queueConnection(config);
-    this.queues = [CAPTURE_QUEUE, EVIDENCE_QUEUE, TICK_QUEUE].map(
+    this.queues = [CAPTURE_QUEUE, EVIDENCE_QUEUE, EXPORT_QUEUE, TICK_QUEUE].map(
       (n) => new Queue(n, { connection: this.queueRedis }),
     );
   }
@@ -143,6 +145,8 @@ export class AdminService implements OnModuleDestroy {
         id: true,
         email: true,
         status: true,
+        deletionScheduledAt: true,
+        deletionByAdmin: true,
         emailVerifiedAt: true,
         createdAt: true,
         lastLoginAt: true,
@@ -183,6 +187,8 @@ export class AdminService implements OnModuleDestroy {
       timezone: u.preferences?.timezone ?? null,
       locale: u.preferences?.locale ?? null,
       status: u.status,
+      deletionScheduledAt: u.deletionScheduledAt,
+      deletionByAdmin: u.deletionByAdmin,
       verified: !!u.emailVerifiedAt,
       createdAt: u.createdAt,
       lastLoginAt: u.lastLoginAt,
@@ -214,18 +220,30 @@ export class AdminService implements OnModuleDestroy {
     return this.user(id);
   }
 
+  /** Suspended → active, or cancels a pending deletion (whoever started it). */
   async restore(id: string) {
     await this.prisma.$transaction(async (tx) => {
+      if (await this.privacy.cancel(tx, id, 'admin')) return;
       const { count } = await tx.user.updateMany({
         where: { id, status: 'suspended' },
         data: { status: 'active' },
       });
       if (!count) {
         if (!(await tx.user.count({ where: { id } }))) throw notFound();
-        throw new ApiError(409, 'INVALID_STATE', 'Only a suspended account can be restored');
+        throw new ApiError(
+          409,
+          'INVALID_STATE',
+          'Only a suspended account or one waiting for deletion can be restored',
+        );
       }
       await tx.auditLog.create({ data: { userId: id, type: 'account_restored' } });
     });
+    return this.user(id);
+  }
+
+  /** Same 30-day deletion a user can start; only an admin can cancel it (Restore). */
+  async deleteUser(id: string) {
+    await this.privacy.schedule(id, true);
     return this.user(id);
   }
 

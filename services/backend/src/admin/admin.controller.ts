@@ -189,6 +189,13 @@ export class AdminController {
     return this.admin.restore(id);
   }
 
+  @Post('users/:id/delete')
+  @HttpCode(200)
+  @AdminCan('users:delete')
+  deleteUser(@Param('id', Id) id: string, @Body(new ZodPipe(justificationSchema)) _: unknown) {
+    return this.admin.deleteUser(id);
+  }
+
   @Post('users/:id/subscription/sync')
   @HttpCode(200)
   @AdminCan('billing:sync')

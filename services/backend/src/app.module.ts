@@ -3,6 +3,8 @@ import { AdminAuthController, AdminController } from './admin/admin.controller.j
 import { AdminService } from './admin/admin.service.js';
 import { SupportController } from './support/support.controller.js';
 import { SupportService } from './support/support.service.js';
+import { PrivacyController } from './privacy/privacy.controller.js';
+import { PrivacyService } from './privacy/privacy.service.js';
 import { BillingController } from './billing/billing.controller.js';
 import { BillingService } from './billing/billing.service.js';
 import { REVENUECAT, revenueCatFrom } from './billing/revenuecat.js';
@@ -70,6 +72,10 @@ class HealthController {
 
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
 
+/** The request path as logged: no query string, and invitation tokens replaced. */
+export const logSafeUrl = (url: string) =>
+  url.split('?')[0]!.replace(/\/invitations\/[^/]+/, '/invitations/:token');
+
 @Module({})
 export class AppModule {
   static forRoot(config: Config): DynamicModule {
@@ -86,7 +92,15 @@ export class AppModule {
               res.setHeader('X-Request-Id', id);
               return id;
             },
-            // Bodies are never logged; headers that carry credentials are removed.
+            // Only id, method and a cleaned path: no headers, bodies, query strings (search text)
+            // or route params (invitation tokens). See logSafeUrl.
+            serializers: {
+              req: (req: { id: unknown; method: string; url: string }) => ({
+                id: req.id,
+                method: req.method,
+                url: logSafeUrl(req.url),
+              }),
+            },
             redact: [
               'req.headers.authorization',
               'req.headers.cookie',
@@ -104,6 +118,7 @@ export class AppModule {
         AiController,
         BillingController,
         SupportController,
+        PrivacyController,
         AdminAuthController,
         AdminController,
         SharingController,
@@ -127,6 +142,7 @@ export class AppModule {
         { provide: PUSH_SENDER, useValue: new ProviderPushSender(config) },
         BillingService,
         SupportService,
+        PrivacyService,
         AdminAuthService,
         AdminService,
         { provide: REVENUECAT, useValue: revenueCatFrom(config) },
