@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyTransition,
+  checkSuggestion,
+  type RawSuggestion,
   createCommitmentSchema,
   currencyDigits,
   dueInstant,
@@ -228,5 +230,45 @@ describe('commitment input rules', () => {
     expect([currencyDigits('EUR'), currencyDigits('JPY'), currencyDigits('KWD')]).toEqual([
       2, 0, 3,
     ]);
+  });
+});
+
+describe('checkSuggestion (AI output gate)', () => {
+  const text = 'Anna said she will pay me back 45,50 € for the concert by Friday 2026-12-18.';
+  const base: RawSuggestion = {
+    title: 'Anna pays back the concert ticket',
+    details: null,
+    direction: 'they_owe',
+    personName: 'Anna',
+    deadlineDate: '2026-12-18',
+    deadlineTime: null,
+    amountMinor: 4550,
+    currency: 'eur',
+    categoryKey: 'financial',
+    quote: 'she will pay me back 45,50 €',
+  };
+  it('keeps a grounded suggestion and normalises it', () => {
+    expect(checkSuggestion(base, text)).toMatchObject({
+      amount: { minor: 4550, currency: 'EUR' },
+      deadlineDate: '2026-12-18',
+    });
+  });
+  it('rejects suggestions whose quote is not in the text', () => {
+    expect(checkSuggestion({ ...base, quote: 'Anna will buy me dinner' }, text)).toBeNull();
+    expect(checkSuggestion({ ...base, title: '  ' }, text)).toBeNull();
+  });
+  it('drops invalid optional fields instead of trusting them', () => {
+    const s = checkSuggestion(
+      {
+        ...base,
+        deadlineDate: '2026-02-30',
+        deadlineTime: '25:00',
+        currency: 'XYZ1',
+        amountMinor: -5,
+      },
+      text,
+    );
+    expect(s).toMatchObject({ deadlineDate: null, deadlineTime: null, amount: null });
+    expect(checkSuggestion({ ...base, personName: null }, text)?.direction).toBe('personal');
   });
 });

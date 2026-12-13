@@ -115,6 +115,8 @@ export const createCommitmentSchema = z
     dependsOn: z.array(uuid).max(20).default([]),
     /** false = still a draft: the other side has not agreed yet. */
     agreed: z.boolean().default(true),
+    /** Where it came from; AI suggestions are saved through this same path after the user reviews them. */
+    source: z.enum(['manual', 'ai_text', 'ai_image', 'share']).default('manual'),
   })
   .refine(partiesRule, PARTY_RULE_MSG);
 export type CreateCommitmentInput = z.input<typeof createCommitmentSchema>;
@@ -177,6 +179,7 @@ export const commitmentSchema = z.object({
   beneficiaries: z.array(partySchema),
   /** From my side: I am responsible ('mine'), someone owes me ('theirs'), or neither. */
   direction: z.enum(['mine', 'theirs', 'other']),
+  source: z.enum(['manual', 'ai_text', 'ai_image', 'share', 'invite']),
   version: z.number().int(),
   archivedAt: z.iso.datetime().nullable(),
   completedAt: z.iso.datetime().nullable(),

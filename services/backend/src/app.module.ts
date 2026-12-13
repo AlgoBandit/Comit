@@ -1,3 +1,6 @@
+import { AiController } from './ai/ai.controller.js';
+import { AI_PROVIDER, createAiProvider } from './ai/ai.provider.js';
+import { AiService } from './ai/ai.service.js';
 import { CommitmentsController, OverviewController } from './commitments/commitments.controller.js';
 import { CommitmentsService } from './commitments/commitments.service.js';
 import { ContactsController } from './commitments/contacts.controller.js';
@@ -82,6 +85,7 @@ export class AppModule {
         CommitmentsController,
         OverviewController,
         ContactsController,
+        AiController,
         HealthController,
         OpenApiController,
       ],
@@ -92,6 +96,8 @@ export class AppModule {
         MailService,
         AuthService,
         CommitmentsService,
+        AiService,
+        { provide: AI_PROVIDER, useValue: createAiProvider(config) },
         { provide: APP_GUARD, useClass: RateLimitGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

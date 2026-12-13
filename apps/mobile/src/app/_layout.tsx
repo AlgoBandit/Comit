@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { ShareIntentProvider } from 'expo-share-intent';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../queries';
 import { queryClient, restoreSession, useSession } from '../session';
@@ -21,10 +22,12 @@ export default function RootLayout() {
     void restoreSession();
   }, []);
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="light" />
-      <RootNavigator />
-    </QueryClientProvider>
+    <ShareIntentProvider>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="light" />
+        <RootNavigator />
+      </QueryClientProvider>
+    </ShareIntentProvider>
   );
 }
 
@@ -63,6 +66,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" options={{ ...header, title: t('profile.title') }} />
         <Stack.Screen name="commitment/new" options={{ ...header, title: t('form.newTitle') }} />
+        <Stack.Screen name="capture" options={{ ...header, title: t('capture.title') }} />
         <Stack.Screen name="commitment/[id]/index" options={{ ...header, title: '' }} />
         <Stack.Screen
           name="commitment/[id]/edit"

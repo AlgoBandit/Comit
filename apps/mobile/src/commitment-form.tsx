@@ -8,6 +8,7 @@ import {
   PRIORITIES,
   type PartyRef,
   startOfLocalDay,
+  type Suggestion,
 } from '@commit/core';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { randomUUID } from 'expo-crypto';
@@ -50,7 +51,25 @@ function initialWho(c?: CommitmentDetail): {
   };
 }
 
-export function CommitmentForm({ initial }: { initial?: CommitmentDetail }) {
+/** A suggestion from capture, reviewed and completed by the user in this same form. */
+export interface Draft {
+  suggestion: Suggestion;
+  source: 'ai_text' | 'ai_image' | 'share';
+}
+const WHO: Record<Suggestion['direction'], Who> = {
+  i_owe: 'mine',
+  they_owe: 'theirs',
+  personal: 'personal',
+};
+
+/** The suggested local date and time as an instant in the user's zone. */
+function draftInstant(s: Suggestion, tz: string): Date {
+  // shortcut: adds the clock time to local midnight, so it is an hour off on DST switch days; the user sees and can fix it in the picker.
+  const [h = 12, m = 0] = s.deadlineTime?.split(':').map(Number) ?? [];
+  return new Date(startOfLocalDay(s.deadlineDate!, tz).getTime() + (h * 60 + m) * 60_000);
+}
+
+export function CommitmentForm({ initial, draft }: { initial?: CommitmentDetail; draft?: Draft }) {
   const { t } = useTranslation();
   const me = useMe().data!;
   const categories = useCategories();
@@ -58,32 +77,39 @@ export function CommitmentForm({ initial }: { initial?: CommitmentDetail }) {
   const update = useUpdateCommitment(initial?.id ?? '');
   const [idempotencyKey] = useState(() => randomUUID()); // one per form, so a retried submit never creates twice
 
-  const start = initialWho(initial);
-  const [title, setTitle] = useState(initial?.title ?? '');
+  const s = draft?.suggestion;
+  const start = s ? { who: WHO[s.direction], contact: null, editable: true } : initialWho(initial);
+  const [title, setTitle] = useState(initial?.title ?? s?.title ?? '');
   const [who, setWho] = useState<Who>(start.who);
   const [contact, setContact] = useState(start.contact);
   const [categoryId, setCategoryId] = useState(initial?.category.id);
   const [priority, setPriority] = useState(initial?.priority ?? 'normal');
   const d = initial?.deadline ?? { kind: 'none' as const };
-  const [kind, setKind] = useState<DeadlineKind>(d.kind);
+  const [kind, setKind] = useState<DeadlineKind>(
+    s?.deadlineDate ? (s.deadlineTime ? 'datetime' : 'date') : d.kind,
+  );
   const [tz] = useState(d.kind === 'none' ? me.timezone : d.tz);
   const [picked, setPicked] = useState(() =>
-    d.kind === 'date'
-      ? new Date(startOfLocalDay(d.date, d.tz).getTime() + 12 * 3_600_000)
-      : d.kind === 'datetime'
-        ? new Date(d.at)
-        : new Date(Date.now() + 86_400_000),
+    s?.deadlineDate
+      ? draftInstant(s, tz)
+      : d.kind === 'date'
+        ? new Date(startOfLocalDay(d.date, d.tz).getTime() + 12 * 3_600_000)
+        : d.kind === 'datetime'
+          ? new Date(d.at)
+          : new Date(Date.now() + 86_400_000),
   );
-  const [currency, setCurrency] = useState(initial?.amount?.currency ?? 'EUR'); // shortcut: EUR default, until a currency preference exists
+  const startAmount = initial?.amount ?? s?.amount;
+  const [currency, setCurrency] = useState(startAmount?.currency ?? 'EUR'); // shortcut: EUR default, until a currency preference exists
   const [amount, setAmount] = useState(
-    initial?.amount ? minorToInput(initial.amount.minor, initial.amount.currency) : '',
+    startAmount ? minorToInput(startAmount.minor, startAmount.currency) : '',
   );
-  const [description, setDescription] = useState(initial?.description ?? '');
+  const [description, setDescription] = useState(initial?.description ?? s?.details ?? '');
   const [conditions, setConditions] = useState(initial?.conditions ?? '');
   const [agreed, setAgreed] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const category = categoryId ?? categories.data?.items.find((c) => c.key === 'personal')?.id;
+  const byKey = (key?: string) => categories.data?.items.find((c) => c.key === key)?.id;
+  const category = categoryId ?? byKey(s?.categoryKey) ?? byKey('personal');
   const pending = create.isPending || update.isPending;
 
   function deadline(): DeadlineInput {
@@ -122,7 +148,11 @@ export function CommitmentForm({ initial }: { initial?: CommitmentDetail }) {
     if (!initial) {
       create.mutate(
         {
-          body: { ...(body as CreateCommitmentInput), agreed: who === 'personal' || agreed },
+          body: {
+            ...(body as CreateCommitmentInput),
+            agreed: who === 'personal' || agreed,
+            source: draft?.source ?? 'manual',
+          },
           key: idempotencyKey,
         },
         { onSuccess: (c) => router.replace(`/commitment/${c.id}`) },
@@ -156,7 +186,9 @@ export function CommitmentForm({ initial }: { initial?: CommitmentDetail }) {
               />
             ))}
           </View>
-          {who !== 'personal' ? <ContactPicker value={contact} onChange={setContact} /> : null}
+          {who !== 'personal' ? (
+            <ContactPicker value={contact} onChange={setContact} suggestedName={s?.personName} />
+          ) : null}
         </>
       ) : (
         <T muted>{t('form.partiesLocked')}</T>
@@ -267,12 +299,14 @@ export function CommitmentForm({ initial }: { initial?: CommitmentDetail }) {
 function ContactPicker({
   value,
   onChange,
+  suggestedName,
 }: {
   value: { id: string; name: string } | null;
   onChange: (c: { id: string; name: string } | null) => void;
+  suggestedName?: string | null; // from AI: only fills the search, the user picks or adds the person
 }) {
   const { t } = useTranslation();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(suggestedName ?? '');
   const contacts = useContacts(q.trim());
   const add = useSaveContact();
 

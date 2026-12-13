@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { AI_PROVIDER, type AiProvider } from '../src/ai/ai.provider.js';
 import { AppModule, configureApp } from '../src/app.module.js';
 import { loadConfig } from '../src/config.js';
 import { PrismaService, RedisService } from '../src/infra.js';
@@ -17,11 +18,12 @@ export let redis: RedisService;
 export const PASSWORD = 'correct horse battery';
 
 /** Starts the real app once per test file and resets Redis before each test. */
-export function useApp() {
+export function useApp(opts: { aiProvider?: AiProvider } = {}) {
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule.forRoot(loadConfig())],
-    }).compile();
+    const builder = Test.createTestingModule({ imports: [AppModule.forRoot(loadConfig())] });
+    // Tests never call the paid AI vendor; a scripted stand-in replaces it where a test asks for one.
+    if (opts.aiProvider) builder.overrideProvider(AI_PROVIDER).useValue(opts.aiProvider);
+    const moduleRef = await builder.compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
     configureApp(app, 1);
     await app.init();

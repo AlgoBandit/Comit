@@ -4,25 +4,25 @@ Real values never go in the repo. Local: `.env` (git-ignored) from `.env.example
 
 ## Backend
 
-Phase 1 uses: `APP_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `EMAIL_FROM`, `APP_LINK_BASE_URL`, `TRUST_PROXY`, `LOG_LEVEL` (validated at startup in `services/backend/src/config.ts`; template in `services/backend/.env.example`). The rest are planned for later phases.
+Phase 1 uses: `APP_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`, `SMTP_URL`, `EMAIL_FROM`, `APP_LINK_BASE_URL`, `TRUST_PROXY`, `LOG_LEVEL`; Phase 4 adds optional `OPENAI_API_KEY` and `OPENAI_MODEL` (set both or neither; without them AI endpoints answer 503). All are validated at startup in `services/backend/src/config.ts`; template in `services/backend/.env.example`. The rest are planned for later phases.
 
-| Variable                                                                                                 | Purpose                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`, `APP_ENV` (`local/test/staging/production`)                                                  | environment                                                                                                                       |
-| `APP_LINK_BASE_URL`                                                                                      | prefix for links in emails (Expo Go locally: `exp://127.0.0.1:8081/--/`; `commit://` in a dev build; universal-link domain later) |
-| `PORT`, `TRUST_PROXY` (proxy hops in front of the API, for client IP)                                    | HTTP                                                                                                                              |
-| `DATABASE_URL`                                                                                           | Postgres (TLS required outside local)                                                                                             |
-| `REDIS_URL`                                                                                              | Redis                                                                                                                             |
-| `DATA_ENCRYPTION_KEY` (or `KMS_KEY_ID`)                                                                  | envelope encryption for MFA secrets, captured raw text                                                                            |
-| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` (local MinIO), credentials via IAM role in prod                  | storage                                                                                                                           |
-| `OPENAI_API_KEY`, `AI_PROVIDER`, `AI_EXTRACTION_MODEL`, `AI_ASSISTANT_MODEL`, `AI_DAILY_SPEND_LIMIT_USD` | AI                                                                                                                                |
-| `APPLE_CLIENT_IDS` (bundle ID + services ID), `GOOGLE_CLIENT_IDS` (iOS, Android, web)                    | ID-token audience checks                                                                                                          |
-| `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `APNS_ENV`                          | iOS push                                                                                                                          |
-| `FCM_SERVICE_ACCOUNT_JSON`                                                                               | Android push                                                                                                                      |
-| `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`                                                   | billing                                                                                                                           |
-| `SMTP_URL`, `EMAIL_FROM`                                                                                 | transactional email over SMTP (Mailpit locally; SES/Postmark SMTP in prod)                                                        |
-| `SENTRY_DSN`, `LOG_LEVEL`                                                                                | monitoring                                                                                                                        |
-| `ADMIN_SESSION_SECRET`, `ADMIN_IP_ALLOWLIST` (optional)                                                  | admin                                                                                                                             |
+| Variable                                                                                | Purpose                                                                                                                           |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `APP_ENV` (`local/test/staging/production`)                                 | environment                                                                                                                       |
+| `APP_LINK_BASE_URL`                                                                     | prefix for links in emails (Expo Go locally: `exp://127.0.0.1:8081/--/`; `commit://` in a dev build; universal-link domain later) |
+| `PORT`, `TRUST_PROXY` (proxy hops in front of the API, for client IP)                   | HTTP                                                                                                                              |
+| `DATABASE_URL`                                                                          | Postgres (TLS required outside local)                                                                                             |
+| `REDIS_URL`                                                                             | Redis                                                                                                                             |
+| `DATA_ENCRYPTION_KEY` (or `KMS_KEY_ID`)                                                 | envelope encryption for MFA secrets, captured raw text                                                                            |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` (local MinIO), credentials via IAM role in prod | storage                                                                                                                           |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` (✅ Phase 4); planned: `AI_DAILY_SPEND_LIMIT_USD`      | AI                                                                                                                                |
+| `APPLE_CLIENT_IDS` (bundle ID + services ID), `GOOGLE_CLIENT_IDS` (iOS, Android, web)   | ID-token audience checks                                                                                                          |
+| `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `APNS_ENV`         | iOS push                                                                                                                          |
+| `FCM_SERVICE_ACCOUNT_JSON`                                                              | Android push                                                                                                                      |
+| `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`                                  | billing                                                                                                                           |
+| `SMTP_URL`, `EMAIL_FROM`                                                                | transactional email over SMTP (Mailpit locally; SES/Postmark SMTP in prod)                                                        |
+| `SENTRY_DSN`, `LOG_LEVEL`                                                               | monitoring                                                                                                                        |
+| `ADMIN_SESSION_SECRET`, `ADMIN_IP_ALLOWLIST` (optional)                                 | admin                                                                                                                             |
 
 ## Mobile (public by nature — never secrets)
 

@@ -29,6 +29,8 @@ enum EmailTokenPurpose {
 }
 
 model User {
+  captureJobs  CaptureJob[]
+  aiUsage      AiUsage[]
   id              String               @id @default(uuid(7)) @db.Uuid
   email           String?              @unique // stored lowercase (CHECK in migration)
   emailVerifiedAt DateTime?            @map("email_verified_at") @db.Timestamptz
@@ -304,4 +306,48 @@ model CommitmentComment {
 
   @@index([commitmentId, createdAt])
   @@map("commitment_comments")
+}
+
+// ---------- Phase 4: AI capture ----------
+
+enum CaptureStatus {
+  queued
+  running
+  succeeded
+  failed
+}
+
+enum CaptureSource {
+  ai_text
+  ai_image
+  share
+}
+
+/// One extraction request. The input text is deleted as soon as the job finishes.
+model CaptureJob {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  ownerUserId String        @map("owner_user_id") @db.Uuid
+  owner       User          @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  status      CaptureStatus @default(queued)
+  source      CaptureSource
+  inputText   String?       @map("input_text")
+  suggestions Json          @default("[]")
+  rejected    Int           @default(0)
+  errorCode   String?       @map("error_code")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt  DateTime?     @map("finished_at") @db.Timestamptz(3)
+
+  @@index([ownerUserId, createdAt])
+  @@map("capture_jobs")
+}
+
+/// AI operations per user per calendar month (UTC). Reserved before calling the provider.
+model AiUsage {
+  userId String @map("user_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period String @db.Char(7)
+  ops    Int    @default(0)
+
+  @@id([userId, period])
+  @@map("ai_usage")
 }
