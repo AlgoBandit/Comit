@@ -26,6 +26,9 @@ import type {
   RegisterDevice,
   Sharing,
   SubscriptionStatus,
+  SupportTicket,
+  SupportTicketDetail,
+  CreateTicket,
   Usage,
   UpdateCommitment,
   UpdateMeInput,
@@ -398,4 +401,40 @@ export const useSyncSubscription = () =>
         ['usage', 'ai-usage'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
       );
     },
+  });
+
+// ---------- Phase 7: support ----------
+
+export const useTickets = () =>
+  useQuery({
+    queryKey: ['tickets'],
+    queryFn: () => api.request<{ items: SupportTicket[] }>('/support/tickets'),
+  });
+
+export const useTicket = (id: string) =>
+  useQuery({
+    queryKey: ['ticket', id],
+    queryFn: () => api.request<SupportTicketDetail>(`/support/tickets/${id}`),
+  });
+
+const ticketSaved = (t: SupportTicketDetail) => {
+  queryClient.setQueryData(['ticket', t.id], t);
+  return queryClient.invalidateQueries({ queryKey: ['tickets'] });
+};
+
+export const useCreateTicket = () =>
+  useMutation({
+    mutationFn: (body: CreateTicket) =>
+      api.request<SupportTicketDetail>('/support/tickets', { method: 'POST', body }),
+    onSuccess: ticketSaved,
+  });
+
+export const useReplyTicket = (id: string) =>
+  useMutation({
+    mutationFn: (body: string) =>
+      api.request<SupportTicketDetail>(`/support/tickets/${id}/messages`, {
+        method: 'POST',
+        body: { body },
+      }),
+    onSuccess: ticketSaved,
   });

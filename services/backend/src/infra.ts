@@ -23,3 +23,6 @@ export class RedisService extends Redis implements OnModuleDestroy {
     await this.quit();
   }
 }
+
+/** BullMQ queue for the worker's one-minute tick (here so the API can read its counts without importing the worker). */
+export const TICK_QUEUE = 'tick';

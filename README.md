@@ -2,7 +2,7 @@
 
 Personal commitment management: capture, track and fulfil promises between you and other people. iOS + Android (Expo/React Native), NestJS + PostgreSQL backend, AI-assisted capture, admin web dashboard.
 
-**Status: Phase 5: sharing & notifications.** Share a commitment by email or link, with view/comment/edit access; reminders before and after deadlines (time-zone and DST correct); an in-app inbox with push and email by preference; proof files (photo or PDF) scanned for malware before anyone can open them. AI answers need `OPENAI_API_KEY` and `OPENAI_MODEL`; real push needs APNs/FCM keys in `services/backend/.env` (without them the inbox and email still work). Run the worker with `npm run start:worker -w @commit/backend`: it handles AI capture, file scans and the one-minute reminder tick. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
+**Status: Phase 7: admin console and support.** Admins sign in to a separate web console (password + authenticator app) to look up accounts (never commitment contents), suspend or restore them, answer support requests from the app, and read health, billing and audit data. Earlier phases: Share a commitment by email or link, with view/comment/edit access; reminders before and after deadlines (time-zone and DST correct); an in-app inbox with push and email by preference; proof files (photo or PDF) scanned for malware before anyone can open them. AI answers need `OPENAI_API_KEY` and `OPENAI_MODEL`; real push needs APNs/FCM keys in `services/backend/.env` (without them the inbox and email still work). Run the worker with `npm run start:worker -w @commit/backend`: it handles AI capture, file scans and the one-minute reminder tick. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
 
 ## Local development
 
@@ -29,6 +29,13 @@ Mobile app: since Phase 4 it uses native modules (share extension, on-device OCR
 ```bash
 cp apps/mobile/.env.example apps/mobile/.env.local
 cd apps/mobile && npx expo run:ios
+```
+
+Admin console (needs `ADMIN_SECRET_KEY` and `ADMIN_BASE_URL=http://localhost:5173` in `services/backend/.env`). Create the first owner once; the setup link is printed and emailed (Mailpit):
+
+```bash
+npm run build -w @commit/backend && npm run admin:create-owner -w @commit/backend -- --email you@example.com --name "Your Name"
+npm run dev -w @commit/admin   # http://localhost:5173, proxies /api to the local API
 ```
 
 `ios/` and `android/` are generated from `app.json` by `expo prebuild` and are not committed. Emailed links open with `APP_LINK_BASE_URL=commit://` in `services/backend/.env`.

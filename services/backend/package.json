@@ -12,7 +12,8 @@
     "eval": "node --env-file-if-exists=.env scripts/eval-extraction.mjs",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "test": "prisma generate && vitest run"
+    "test": "prisma generate && vitest run",
+    "admin:create-owner": "node --env-file-if-exists=.env dist/admin/cli.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

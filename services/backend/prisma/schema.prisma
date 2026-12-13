@@ -39,6 +39,7 @@ model User {
   notifications       Notification[]
   evidence            CommitmentEvidence[]
   subscription        Subscription?
+  supportTickets      SupportTicket[]
   id                  String               @id @default(uuid(7)) @db.Uuid
   email               String?              @unique // stored lowercase (CHECK in migration)
   emailVerifiedAt     DateTime?            @map("email_verified_at") @db.Timestamptz
@@ -531,4 +532,105 @@ model BillingEvent {
 
   @@index([userId])
   @@map("billing_events")
+}
+
+// ---------- Admin CRM (Phase 7). A separate identity store: admins are never app users. ----------
+
+enum AdminRole {
+  owner // everything, including managing admins and reading the admin audit log
+  support // users (metadata only), suspend/restore, support tickets
+  billing // users (metadata only), subscriptions, re-sync
+  viewer // dashboards only
+}
+
+model AdminUser {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  email          String           @unique @db.VarChar(254)
+  name           String           @db.VarChar(100)
+  role           AdminRole
+  passwordHash   String?          @map("password_hash") // null until setup is finished
+  totpSecretEnc  String?          @map("totp_secret_enc") // AES-256-GCM with ADMIN_SECRET_KEY
+  totpLastStep   BigInt?          @map("totp_last_step") // a code is never accepted twice
+  setupTokenHash String?          @unique @map("setup_token_hash") @db.Char(64)
+  setupExpiresAt DateTime?        @map("setup_expires_at") @db.Timestamptz
+  disabledAt     DateTime?        @map("disabled_at") @db.Timestamptz
+  lastLoginAt    DateTime?        @map("last_login_at") @db.Timestamptz
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  sessions       AdminSession[]
+  auditLogs      AdminAuditLog[]
+  assigned       SupportTicket[]
+  messages       SupportMessage[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  adminId    String    @map("admin_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  csrfToken  String    @map("csrf_token") @db.VarChar(64)
+  ip         String?   @db.VarChar(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz // absolute
+  lastSeenAt DateTime  @map("last_seen_at") @db.Timestamptz // idle timeout
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_sessions")
+}
+
+/// Append-only (UPDATE/DELETE blocked by a trigger). Every admin API call writes one row.
+model AdminAuditLog {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  adminId       String?    @map("admin_id") @db.Uuid
+  action        String     @db.VarChar(120)
+  targetType    String?    @map("target_type") @db.VarChar(40)
+  targetId      String?    @map("target_id") @db.VarChar(100)
+  justification String?    @db.VarChar(500)
+  status        Int
+  ip            String?    @db.VarChar(64)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  admin         AdminUser? @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
+
+enum SupportStatus {
+  open // waiting for support
+  pending // waiting for the user
+  closed
+}
+
+model SupportTicket {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  subject         String           @db.VarChar(200)
+  category        String           @db.VarChar(30)
+  status          SupportStatus    @default(open)
+  assigneeAdminId String?          @map("assignee_admin_id") @db.Uuid
+  lastMessageAt   DateTime         @default(now()) @map("last_message_at") @db.Timestamptz
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignee        AdminUser?       @relation(fields: [assigneeAdminId], references: [id], onDelete: SetNull)
+  messages        SupportMessage[]
+
+  @@index([userId, lastMessageAt])
+  @@index([status, lastMessageAt])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  ticketId  String        @map("ticket_id") @db.Uuid
+  adminId   String?       @map("admin_id") @db.Uuid // null = written by the user
+  body      String
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  admin     AdminUser?    @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("support_messages")
 }

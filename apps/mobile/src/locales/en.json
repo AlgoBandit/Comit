@@ -508,5 +508,33 @@
     "unavailable": "Purchases aren’t available in this build yet. Your plan and limits above are real.",
     "noProducts": "No plans are on sale right now.",
     "legal": "Payment is charged to your store account. Subscriptions renew monthly unless cancelled at least 24 hours before the period ends; manage or cancel in your store account settings. Your data is never deleted if you change plans."
+  },
+  "support": {
+    "title": "Help & support",
+    "new": "New request",
+    "ticket": "Request",
+    "none": "You have no support requests yet.",
+    "intro": "Ask us anything about your account, billing or a problem. We usually answer within two working days.",
+    "subject": "Subject",
+    "category": "Topic",
+    "message": "How can we help?",
+    "send": "Send",
+    "reply": "Reply",
+    "reopen": "Reply to reopen",
+    "privacy": "Don’t include passwords or card numbers. Support sees your account details and this conversation, never the content of your commitments.",
+    "fromYou": "You",
+    "fromSupport": "{{name}} from COMMIT Support",
+    "status": {
+      "open": "Waiting for support",
+      "pending": "Support replied",
+      "closed": "Closed"
+    },
+    "categories": {
+      "account": "Account",
+      "billing": "Billing",
+      "bug": "Something is broken",
+      "privacy": "Privacy",
+      "other": "Other"
+    }
   }
 }

@@ -61,6 +61,11 @@ function ProfileForm({ me }: { me: Me }) {
         }
       />
       <PlanButton />
+      <Button
+        variant="secondary"
+        label={t('support.title')}
+        onPress={() => router.push('/support')}
+      />
       <NotificationSettings />
       <ErrorMessage error={logout.error} />
       <Button
