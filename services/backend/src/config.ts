@@ -19,6 +19,13 @@ const schema = z
     // Billing (RevenueCat). Set both or neither; without them purchases can't be confirmed (503).
     REVENUECAT_SECRET_API_KEY: z.string().min(10).optional(),
     REVENUECAT_WEBHOOK_AUTH: z.string().min(32).optional(), // the exact Authorization header RevenueCat sends
+    // Admin CRM. Set key and URL together; without them every /admin route answers 503.
+    ADMIN_SECRET_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64')
+      .optional(), // encrypts admin TOTP secrets
+    ADMIN_BASE_URL: z.url().optional(), // where the admin web app runs; setup links point here
+    ADMIN_IP_ALLOWLIST: z.string().optional(), // comma-separated exact IPs; unset = any IP
     // Push. Each platform is used only when its keys are set; nothing else changes without them.
     APNS_KEY_ID: z.string().length(10).optional(),
     APNS_TEAM_ID: z.string().length(10).optional(),
@@ -39,6 +46,10 @@ const schema = z
   .refine((c) => !c.OPENAI_API_KEY === !c.OPENAI_MODEL, {
     path: ['OPENAI_MODEL'],
     message: 'Set OPENAI_API_KEY and OPENAI_MODEL together',
+  })
+  .refine((c) => !c.ADMIN_SECRET_KEY === !c.ADMIN_BASE_URL, {
+    path: ['ADMIN_BASE_URL'],
+    message: 'Set ADMIN_SECRET_KEY and ADMIN_BASE_URL together',
   })
   .refine((c) => !c.REVENUECAT_SECRET_API_KEY === !c.REVENUECAT_WEBHOOK_AUTH, {
     path: ['REVENUECAT_WEBHOOK_AUTH'],

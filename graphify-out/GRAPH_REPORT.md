@@ -1,23 +1,23 @@
 # Graph Report - Comit  (2026-12-13)
 
 ## Corpus Check
-- 140 files · ~67,151 words
+- 165 files · ~82,085 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 3, .example 2, .jsonl 1)
 
 ## Summary
-- 1485 nodes · 3984 edges · 77 communities (63 shown, 14 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 125 edges (avg confidence: 0.86)
+- 1785 nodes · 4944 edges · 106 communities (73 shown, 33 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 167 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `821a726a`
+- Built from commit: `2be89c39`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - RedisService
-- devDependencies
+- pages.tsx
 - auth.service.ts
 - env
 - compilerOptions
@@ -28,12 +28,12 @@
 - queries.ts
 - Endpoints
 - core/package.json
-- dependencies
+- backend/package.json
 - COMMIT — Architecture (Phase 0, for review)
 - Tables
 - CommitmentsService
 - scripts
-- api-client.ts
+- admin/package.json
 - .prettierrc.json
 - CLAUDE.md
 - index.ts
@@ -47,9 +47,9 @@
 - AGENTS.md
 - 6. Key data flows
 - COMMIT — Plans & entitlement matrix (Phase 0, for review)
-- COMMIT — Threat model (Phase 0, design-level)
-- backend/package.json
-- sharing.service.ts
+- admin.controller.ts
+- AdminService
+- ai.service.ts
 - ai.ts
 - commitment.ts
 - dependencies
@@ -58,18 +58,22 @@
 - lifecycle.ts
 - app.module.ts
 - scripts
-- (tabs)/_layout.tsx
+- expo-share-intent
 - OpenApiController
 - redis
 - plans.tsx
-- AuthGuard
+- support.service.ts
 - env.ts
 - .eventPage
-- @aws-sdk/s3-request-presigner
-- pino-http
-- rxjs
+- AdminController
+- .login
+- admin.test.ts
+- sharing.service.ts
 - session.ts
+- admin.guard.ts
 - ui.tsx
+- revenuecat.ts
+- auth.controller.ts
 - commitments.service.ts
 - sharing.ts
 - NotificationsController
@@ -80,31 +84,56 @@
 - ContactsController
 - core.test.ts
 - auth.controller.ts
+- users.controller.ts
 - commitments.controller.ts
-- app.module.ts
+- harness.ts
 - commitment-form.tsx
-- CurrentAuth
+- billing.controller.ts
 - MailService
+- AuthContext
 - EvidenceController
 - notifications/push.ts
 - Storage
+- AdminAuthService
 - NotificationsService
 - Capture
-- ContactScreen
-- src/push.ts
+- ref_zod
+- expo-constants
 - AiService
+- core/tsconfig.json
+- compilerOptions
+- backend/tsconfig.json
+- compilerOptions
+- backend/tsconfig.build.json
+- COMMIT — Environment & external requirements
+- @commit/core@*
+- expo@~58.1.3
+- expo-dev-client@~58.0.23
+- expo-document-picker
+- expo-image-picker
+- expo-linking@~58.0.17
+- expo-localization
+- expo-notifications
+- expo-secure-store
+- expo-status-bar
+- expo-text-extractor
+- react@19.3.0
+- @react-native-community/datetimepicker
+- react-native-screens@~4.31.0
+- @tanstack/react-query@^5.108.7
+- zustand
 
 ## God Nodes (most connected - your core abstractions)
-1. `AuthContext` - 67 edges
-2. `T()` - 66 edges
-3. `CurrentAuth` - 62 edges
-4. `ApiError` - 57 edges
-5. `ErrorMessage()` - 55 edges
-6. `Button()` - 50 edges
-7. `Screen()` - 43 edges
-8. `CommitmentsService` - 37 edges
-9. `Field()` - 33 edges
-10. `react-i18next` - 30 edges
+1. `ApiError` - 75 edges
+2. `T()` - 72 edges
+3. `AuthContext` - 72 edges
+4. `CurrentAuth` - 67 edges
+5. `ErrorMessage()` - 61 edges
+6. `Button()` - 56 edges
+7. `Screen()` - 49 edges
+8. `Field()` - 37 edges
+9. `CommitmentsService` - 37 edges
+10. `PrismaService` - 37 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Commitments — ✅ implemented in Phase 3 (shared access added in Phase 5)` --references--> `deadlineCondition()`  [INFERRED]
@@ -119,33 +148,33 @@
   documentation/IMPLEMENTATION_STATUS.md → packages/core/src/money.ts
 
 ## Import Cycles
-- None detected.
+- 2-file cycle: `apps/admin/src/App.tsx -> apps/admin/src/pages.tsx -> apps/admin/src/App.tsx`
 
-## Communities (77 total, 14 thin omitted)
+## Communities (106 total, 33 thin omitted)
 
-### Community 1 - "devDependencies"
-Cohesion: 0.12
-Nodes (16): @nestjs/testing, prisma, @swc/core, @types/express, @types/nodemailer, @types/supertest, devDependencies, @nestjs/testing@^12.6.3 (+8 more)
+### Community 1 - "pages.tsx"
+Cohesion: 0.11
+Nodes (37): react-dom@19.3.0, adminApi(), AdminApiError, setCsrf(), App(), Link(), Login(), submit() (+29 more)
 
 ### Community 2 - "auth.service.ts"
-Cohesion: 0.14
-Nodes (14): AuthTokens, ACCESS_TTL_MS, AuthService, ClientInfo, hashPassword(), hashToken(), invalidRefresh(), isUniqueViolation() (+6 more)
+Cohesion: 0.13
+Nodes (13): AuthTokens, ACCESS_TTL_MS, AuthService, ClientInfo, hashPassword(), invalidRefresh(), isUniqueViolation(), LOGIN_MAX_FAILURES (+5 more)
 
 ### Community 3 - "env"
 Cohesion: 0.05
 Nodes (40): env, runs-on, services, steps, timeout-minutes, DATABASE_URL, POSTGRES_DB, POSTGRES_PASSWORD (+32 more)
 
 ### Community 4 - "compilerOptions"
-Cohesion: 0.05
-Nodes (34): exclude, extends, compilerOptions, outDir, rootDir, types, extends, include (+26 more)
+Cohesion: 0.17
+Nodes (12): compilerOptions, declaration, esModuleInterop, isolatedModules, module, moduleResolution, noImplicitOverride, noUncheckedIndexedAccess (+4 more)
 
 ### Community 5 - "http.ts"
-Cohesion: 0.23
-Nodes (7): DEFAULT_RULE, AllExceptionsFilter, IS_PUBLIC, isBodyParserError(), RATE_LIMIT, RateLimitRule, STATUS_CODES
+Cohesion: 0.13
+Nodes (10): 5. Backend modules (NestJS), AuthGuard, DEFAULT_RULE, RateLimitGuard, AllExceptionsFilter, IS_PUBLIC, isBodyParserError(), RATE_LIMIT (+2 more)
 
 ### Community 6 - "COMMIT — Implementation status & roadmap"
-Cohesion: 0.13
-Nodes (15): COMMIT — Implementation status & roadmap, Decisions needed before Phase 1, Known limitations accepted in Phase 1, Known limitations accepted in Phase 2, Known limitations accepted in Phase 4, Known limitations accepted in Phase 5, Known limitations accepted in Phase 6, Limits of what the agent can verify (+7 more)
+Cohesion: 0.12
+Nodes (17): COMMIT — Implementation status & roadmap, Decisions needed before Phase 1, Known limitations accepted in Phase 1, Known limitations accepted in Phase 2, Known limitations accepted in Phase 4, Known limitations accepted in Phase 5, Known limitations accepted in Phase 6, Known limitations accepted in Phase 7 (+9 more)
 
 ### Community 7 - "package.json"
 Cohesion: 0.08
@@ -156,20 +185,20 @@ Cohesion: 0.06
 Nodes (33): image, ports, volumes, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, interval, retries (+25 more)
 
 ### Community 9 - "queries.ts"
-Cohesion: 0.09
-Nodes (41): Comments(), CONFIRM, Dependencies(), EvidenceSection(), add(), open(), pickPdf(), pickPhoto() (+33 more)
+Cohesion: 0.07
+Nodes (55): Comments(), CommitmentScreen(), run(), CONFIRM, EvidenceSection(), add(), open(), pickPdf() (+47 more)
 
 ### Community 10 - "Endpoints"
-Cohesion: 0.14
-Nodes (14): Admin (separate guard, MFA, permission per route, every call audit-logged), Auth — ✅ implemented in Phase 1 (public unless noted), Commitments — ✅ implemented in Phase 3 (shared access added in Phase 5), Endpoints, Evidence — ✅ implemented in Phase 5, Health, Meta, Notifications — ✅ implemented in Phase 5 (real push delivery unverified: no keys) (+6 more)
+Cohesion: 0.13
+Nodes (15): Admin — ✅ implemented in Phase 7 (separate identity store, MFA, one permission per route, every call audit-logged), Auth — ✅ implemented in Phase 1 (public unless noted), Commitments — ✅ implemented in Phase 3 (shared access added in Phase 5), Endpoints, Evidence — ✅ implemented in Phase 5, Health, Meta, Notifications — ✅ implemented in Phase 5 (real push delivery unverified: no keys) (+7 more)
 
 ### Community 11 - "core/package.json"
 Cohesion: 0.14
 Nodes (14): dependencies, zod@^4.6.7, exports, zod, main, name, private, scripts (+6 more)
 
-### Community 12 - "dependencies"
-Cohesion: 0.11
-Nodes (18): argon2, nodemailer, pino, dependencies, argon2@^0.45.3, bullmq@^6.7.14, @commit/core@^0.0.0, ioredis@^6.1.1 (+10 more)
+### Community 12 - "backend/package.json"
+Cohesion: 0.05
+Nodes (53): argon2, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner, ioredis, nestjs-pino, @nestjs/testing, nodemailer, openai (+45 more)
 
 ### Community 13 - "COMMIT — Architecture (Phase 0, for review)"
 Cohesion: 0.25
@@ -180,44 +209,40 @@ Cohesion: 0.15
 Nodes (12): Billing & entitlements, Capture & AI, COMMIT — Database design (Phase 0, for review), Commitments, ERD (core), Identity, Integrity rules, People (+4 more)
 
 ### Community 15 - "CommitmentsService"
-Cohesion: 0.12
-Nodes (10): CommitmentDetail, UpdateCommitment, checkVersion(), CommitmentsService, deadlineColumns(), fromInput(), participantRows(), refKey() (+2 more)
+Cohesion: 0.15
+Nodes (11): CommitmentDetail, checkVersion(), CommitmentsService, deadlineColumns(), fromInput(), participantRows(), stateLabel(), versionConflict() (+3 more)
 
 ### Community 16 - "scripts"
-Cohesion: 0.20
-Nodes (10): scripts, build, db:migrate, db:migrate:dev, eval, prisma:generate, start, start:worker (+2 more)
+Cohesion: 0.18
+Nodes (11): scripts, admin:create-owner, build, db:migrate, db:migrate:dev, eval, prisma:generate, start (+3 more)
 
-### Community 17 - "api-client.ts"
-Cohesion: 0.08
-Nodes (18): ApiError, createApiClient(), parse(), refreshOnce(), request(), send(), RequestOptions, TokenStore (+10 more)
+### Community 17 - "admin/package.json"
+Cohesion: 0.06
+Nodes (37): dependencies, @commit/core@*, react@19.3.0, @tanstack/react-query@^5.108.7, devDependencies, @types/react@~19.3.0, @types/react-dom@~19.3.0, vite@^8.4.2 (+29 more)
 
 ### Community 20 - "index.ts"
-Cohesion: 0.14
-Nodes (31): CommitmentScreen(), run(), History(), Inbox(), Bell(), Dashboard(), totals(), Home() (+23 more)
+Cohesion: 0.21
+Nodes (22): History(), Inbox(), Ticket(), Support(), Bell(), Home(), Timeline(), dayOf() (+14 more)
 
 ### Community 21 - "T"
-Cohesion: 0.20
-Nodes (27): CheckEmail(), ForgotPassword(), FIELDS, Input, Login(), FIELDS, Input, Register() (+19 more)
+Cohesion: 0.19
+Nodes (29): CheckEmail(), ForgotPassword(), FIELDS, Input, Login(), FIELDS, Input, Register() (+21 more)
 
 ### Community 22 - "mobile/package.json"
-Cohesion: 0.09
-Nodes (23): @commit/core@*, expo@~58.1.3, expo-linking@~58.0.17, expo-status-bar@~58.0.6, expo-text-extractor@^2.0.0, @react-native-community/datetimepicker@9.2.1, react-native-screens@~4.31.0, devDependencies (+15 more)
+Cohesion: 0.24
+Nodes (9): devDependencies, @types/react@~19.3.0, typescript@~6.0.3, @types/react, typescript, main, name, private (+1 more)
 
 ### Community 23 - "expo"
 Cohesion: 0.08
 Nodes (25): backgroundColor, backgroundImage, foregroundImage, monochromeImage, adaptiveIcon, package, predictiveBackGestureEnabled, typedRoutes (+17 more)
 
-### Community 24 - "CurrentAuth"
-Cohesion: 0.15
-Nodes (3): CommitmentsController, OverviewController, AuthContext
-
 ### Community 25 - "ai.test.ts"
-Cohesion: 0.12
-Nodes (15): Extraction, AI_PROVIDER, AiProvider, AssistantTool, ChatMessage, ExtractContext, OpenAiProvider, CAPTURE_QUEUE (+7 more)
+Cohesion: 0.13
+Nodes (15): Extraction, AI_PROVIDER, AiProvider, AssistantTool, ChatMessage, createAiProvider(), ExtractContext, OpenAiProvider (+7 more)
 
 ### Community 26 - "README.md"
-Cohesion: 0.14
-Nodes (9): COMMIT — API design (Phase 0, for review), Conventions, Backend, COMMIT — Environment & external requirements, External accounts the owner must provide (blocking items), Mobile (public by nature — never secrets), COMMIT — Never lose a promise., Documentation (+1 more)
+Cohesion: 0.13
+Nodes (10): COMMIT — API design (Phase 0, for review), Conventions, Assets, COMMIT — Threat model (Phase 0, design-level), Security findings register, Threats and mitigations (STRIDE), Trust boundaries, COMMIT — Never lose a promise. (+2 more)
 
 ### Community 27 - "mobile/tsconfig.json"
 Cohesion: 0.25
@@ -235,33 +260,33 @@ Nodes (6): 6.1 AI capture (text, share sheet, screenshot), 6.2 Assistant, 6.3 Re
 Cohesion: 0.29
 Nodes (6): 1. Launch scope (recommended), 2. Limits, 3. Features, 4. Enforcement rules, 5. Open product questions, COMMIT — Plans & entitlement matrix (Phase 0, for review)
 
-### Community 31 - "COMMIT — Threat model (Phase 0, design-level)"
-Cohesion: 0.33
-Nodes (5): Assets, COMMIT — Threat model (Phase 0, design-level), Security findings register, Threats and mitigations (STRIDE), Trust boundaries
-
-### Community 32 - "backend/package.json"
-Cohesion: 0.15
-Nodes (12): @aws-sdk/client-s3, openai, @prisma/adapter-pg, @prisma/client, @aws-sdk/client-s3@^3.1189.0, openai@^7.74.0, @prisma/adapter-pg@^7.10.1, @prisma/client@^7.10.1 (+4 more)
-
-### Community 33 - "sharing.service.ts"
+### Community 31 - "admin.controller.ts"
 Cohesion: 0.08
-Nodes (28): Plan, PLAN_LIMITS, PlanLimits, PLANS, limitsSchema, PLANS_FOR_SALE, SubscriptionStatus, subscriptionStatusSchema (+20 more)
+Nodes (26): ADMIN_PERMISSIONS, ADMIN_ROLES, adminInviteSchema, AdminLogin, adminLoginSchema, adminPassword, AdminSetup, adminSetupSchema (+18 more)
+
+### Community 32 - "AdminService"
+Cohesion: 0.10
+Nodes (8): SubscriptionStatus, adminDto(), AdminService, count(), ago(), liveSub(), notFound(), digest()
+
+### Community 33 - "ai.service.ts"
+Cohesion: 0.09
+Nodes (28): PLAN_LIMITS, Usage, CreateEvidence, bullmq, CAPTURE_QUEUE, queueConnection(), BillingService, KNOWN_EVENTS (+20 more)
 
 ### Community 34 - "ai.ts"
-Cohesion: 0.12
-Nodes (15): Capture & AI — ✅ implemented in Phase 4 (real extraction unverified until an OpenAI key is set), Extraction evaluation, Money, aiUsageSchema, assistantReplySchema, CAPTURE_SOURCES, CAPTURE_STATUSES, captureJobSchema (+7 more)
+Cohesion: 0.11
+Nodes (18): submit(), Capture & AI — ✅ implemented in Phase 4 (real extraction unverified until an OpenAI key is set), Extraction evaluation, isValidCurrency(), Money, aiUsageSchema, assistantReplySchema, CAPTURE_SOURCES (+10 more)
 
 ### Community 35 - "commitment.ts"
-Cohesion: 0.07
-Nodes (31): amountSchema, Category, categorySchema, Comment, COMMITMENT_ACTIONS, commitmentListQuerySchema, commitmentRefSchema, commitmentSchema (+23 more)
+Cohesion: 0.06
+Nodes (35): amountSchema, Category, categorySchema, Comment, COMMITMENT_ACTIONS, CommitmentAction, CommitmentEvent, commitmentListQuerySchema (+27 more)
 
 ### Community 36 - "dependencies"
-Cohesion: 0.11
-Nodes (19): dependencies, expo-crypto@~58.0.9, expo-dev-client@~58.0.23, expo-document-picker@~58.0.5, expo-image-picker@~58.0.10, expo-localization@~58.0.5, expo-router@~58.1.0, @hookform/resolvers@^7.0.15 (+11 more)
+Cohesion: 0.15
+Nodes (13): dependencies, expo-crypto@~58.0.9, expo-router@~58.1.0, @expo/vector-icons@^15.0.2, @hookform/resolvers@^7.0.15, i18next@^27.2.12, react-hook-form@^7.93.0, react-i18next@^18.0.3 (+5 more)
 
 ### Community 37 - "harness.ts"
 Cohesion: 0.09
-Nodes (36): supertest, RcSubscriber, PushSender, finished(), Body, iso(), revenueCat, state (+28 more)
+Nodes (31): supertest, supertest@^7.3.2, user(), Body, iso(), revenueCat, state, subscriber() (+23 more)
 
 ### Community 38 - "eval-extraction.mjs"
 Cohesion: 0.20
@@ -272,128 +297,172 @@ Cohesion: 0.18
 Nodes (10): AGREEMENT_STATES, AgreementState, CommitmentState, FULFILLMENT_STATES, FulfillmentState, Rule, RULES, TRANSITION_ACTIONS (+2 more)
 
 ### Community 40 - "app.module.ts"
-Cohesion: 0.11
-Nodes (15): bullmq, ioredis, @nestjs/common, queueConnection(), Config, CONFIG, schema, EVIDENCE_QUEUE (+7 more)
+Cohesion: 0.12
+Nodes (11): @nestjs/common, @nestjs/core, ADMIN_IDLE_MS, AuditEntry, Config, CONFIG, schema, PrismaService (+3 more)
 
 ### Community 41 - "scripts"
 Cohesion: 0.40
 Nodes (5): scripts, ios, start, test, typecheck
 
-### Community 42 - "(tabs)/_layout.tsx"
-Cohesion: 0.20
-Nodes (8): expo-share-intent@^9.0.0, @expo/vector-icons@^15.0.2, Icon, TABS, TabsLayout(), usePendingInvite, expo-share-intent, @expo/vector-icons
-
 ### Community 45 - "plans.tsx"
-Cohesion: 0.32
-Nodes (9): num(), planOfPackage(), Plans(), UsageCard(), ensurePurchases(), purchasesAvailable, useSyncSubscription(), useUsage() (+1 more)
+Cohesion: 0.35
+Nodes (8): num(), planOfPackage(), Plans(), UsageCard(), ensurePurchases(), purchasesAvailable, useSyncSubscription(), useUsage()
 
-### Community 46 - "AuthGuard"
-Cohesion: 0.22
-Nodes (3): 5. Backend modules (NestJS), AuthGuard, RateLimitGuard
+### Community 46 - "support.service.ts"
+Cohesion: 0.14
+Nodes (11): CreateTicket, SupportTicket, SupportTicketDetail, firstName(), messageDto(), MessageRow, notFound(), SupportService (+3 more)
 
 ### Community 47 - "env.ts"
 Cohesion: 0.32
 Nodes (3): unplugin-swc, unplugin-swc@^2.0.0, testEnv
 
+### Community 49 - "AdminController"
+Cohesion: 0.20
+Nodes (7): adminReplySchema, adminUpdateSchema, AdminContext, AdminController, me(), AdminCan(), CurrentAdmin
+
+### Community 50 - ".login"
+Cohesion: 0.19
+Nodes (3): AdminAuthController, AdminRequest, setSessionCookie()
+
+### Community 51 - "admin.test.ts"
+Cohesion: 0.20
+Nodes (15): RFC-6238, base32(), currentStep(), fromBase32(), newTotpSecret(), open(), otpauthUrl(), seal() (+7 more)
+
+### Community 52 - "sharing.service.ts"
+Cohesion: 0.16
+Nodes (8): Invitation, InvitationPreview, Sharing, displayName(), PENDING, SharingService, status(), Tx
+
 ### Community 53 - "session.ts"
-Cohesion: 0.22
-Nodes (9): expo-secure-store@~58.0.4, zustand@^5.1.0, resetPurchases(), clear(), SECURE, SessionState, signOut(), expo-secure-store (+1 more)
+Cohesion: 0.14
+Nodes (16): header, RootLayout(), RootNavigator(), resetPurchases(), commitmentOf(), usePush(), registerDevice(), clear() (+8 more)
+
+### Community 54 - "admin.guard.ts"
+Cohesion: 0.14
+Nodes (9): ADMIN_SESSION_MS, ADMIN_COOKIE, AdminAuditInterceptor, AdminGuard, allowedIp(), COOKIE_PATH, readCookie(), SAFE (+1 more)
 
 ### Community 55 - "ui.tsx"
+Cohesion: 0.18
+Nodes (23): unstable_settings, Message, Commitments(), DIRECTIONS, STATUSES, Icon, TABS, TabsLayout() (+15 more)
+
+### Community 56 - "revenuecat.ts"
 Cohesion: 0.15
-Nodes (27): unstable_settings, Source, header, RootLayout(), Message, Commitments(), DIRECTIONS, STATUSES (+19 more)
+Nodes (11): d(), date, ENTITLEMENT_PLANS, fromSubscriber(), HttpRevenueCat, RcSubscriber, REVENUECAT, RevenueCatClient (+3 more)
+
+### Community 57 - "auth.controller.ts"
+Cohesion: 0.21
+Nodes (13): LoginInput, loginSchema, passwordResetConfirmSchema, passwordResetRequestSchema, passwordSchema, refreshSchema, RegisterInput, registerSchema (+5 more)
 
 ### Community 58 - "commitments.service.ts"
-Cohesion: 0.08
-Nodes (34): allowedActions(), mine(), applyTransition(), isActive(), sumByCurrency(), Commitment, CommitmentAction, CommitmentEvent (+26 more)
+Cohesion: 0.10
+Nodes (24): deadlineCondition(), sumByCurrency(), CommitmentListQuery, Dashboard, ACTION_TEXT, ACTIVE, totals(), deadlineJson() (+16 more)
 
 ### Community 59 - "sharing.ts"
-Cohesion: 0.06
-Nodes (31): ACCESS_LEVELS, AccessLevel, AppNotification, CreatedEvidence, createdEvidenceSchema, CreatedInvitation, createdInvitationSchema, CreateInvitation (+23 more)
+Cohesion: 0.07
+Nodes (27): ACCESS_LEVELS, AccessLevel, AppNotification, CreatedEvidence, createdEvidenceSchema, CreatedInvitation, createdInvitationSchema, createEvidenceSchema (+19 more)
 
 ### Community 60 - "NotificationsController"
 Cohesion: 0.11
 Nodes (3): NotificationPreferences, RegisterDevice, NotificationsController
 
 ### Community 61 - "ApiError"
-Cohesion: 0.12
-Nodes (9): Evidence, notFound(), ApiError, dto(), EvidenceService, notFound(), displayName(), SharingService (+1 more)
+Cohesion: 0.20
+Nodes (5): Evidence, notFound(), ApiError, dto(), notFound()
 
 ### Community 62 - "profile.tsx"
-Cohesion: 0.21
-Nodes (19): Onboarding(), NotificationSettings(), PlanButton(), Profile(), ProfileForm(), ContactPicker(), ALL_ZONES, DateFormat (+11 more)
+Cohesion: 0.22
+Nodes (16): Onboarding(), NotificationSettings(), PlanButton(), Profile(), ProfileForm(), ALL_ZONES, DateFormat, DateFormatPicker() (+8 more)
 
 ### Community 63 - "RateLimit"
 Cohesion: 0.32
-Nodes (4): AuthController, client(), AppRequest, Public()
+Nodes (5): AuthController, client(), AppRequest, Public(), RateLimit()
 
 ### Community 66 - "core.test.ts"
-Cohesion: 0.22
-Nodes (13): Known limitations accepted in Phase 3, Phase 3 — Commitment engine (2026-12-13), Deadline, DeadlineCondition, deadlineCondition(), dueInstant(), isValidTimeZone(), localWallTime() (+5 more)
+Cohesion: 0.14
+Nodes (18): allowedActions(), mine(), Known limitations accepted in Phase 3, Phase 3 — Commitment engine (2026-12-13), Deadline, DeadlineCondition, dueInstant(), isValidTimeZone() (+10 more)
 
 ### Community 67 - "auth.controller.ts"
 Cohesion: 0.09
-Nodes (30): authTokensSchema, emailSchema, LoginInput, loginSchema, messageSchema, passwordResetConfirmSchema, passwordResetRequestSchema, passwordSchema (+22 more)
+Nodes (23): AdminPermission, authTokensSchema, messageSchema, sessionListSchema, categoryListSchema, commentListSchema, commentSchema, commitmentDetailSchema (+15 more)
+
+### Community 68 - "users.controller.ts"
+Cohesion: 0.26
+Nodes (3): Me, UpdateMeInput, UsersController
 
 ### Community 69 - "commitments.controller.ts"
 Cohesion: 0.10
-Nodes (19): assistantInputSchema, captureInputSchema, commentInputSchema, CommitmentListQuery, createCommitmentSchema, dependencyInputSchema, pageQuerySchema, TimelineQuery (+11 more)
+Nodes (19): assistantInputSchema, captureInputSchema, commentInputSchema, createCommitmentSchema, dependencyInputSchema, pageQuerySchema, TimelineQuery, timelineQuerySchema (+11 more)
 
-### Community 70 - "app.module.ts"
-Cohesion: 0.12
-Nodes (20): @nestjs/core, nestjs-pino, @nestjs/platform-express, reflect-metadata, createAiProvider(), AppModule, configureApp(), d() (+12 more)
+### Community 70 - "harness.ts"
+Cohesion: 0.24
+Nodes (11): @nestjs/platform-express, reflect-metadata, main(), AppModule, configureApp(), loadConfig(), bootstrap(), MailSummary (+3 more)
 
 ### Community 71 - "commitment-form.tsx"
-Cohesion: 0.17
-Nodes (16): EditCommitment(), CommitmentForm(), deadline(), submit(), DeadlineKind, initialWho(), Who, WHO (+8 more)
-
-### Community 72 - "CurrentAuth"
-Cohesion: 0.13
-Nodes (4): AiController, BillingController, CurrentAuth, RateLimit()
+Cohesion: 0.11
+Nodes (23): EditCommitment(), NewCommitment(), parseDraft(), SOURCES, NewContact(), CommitmentForm(), deadline(), ContactPicker() (+15 more)
 
 ### Community 76 - "notifications/push.ts"
-Cohesion: 0.24
-Nodes (6): b64url(), jwt(), ProviderPushSender, PUSH_SENDER, PushMessage, PushResult
+Cohesion: 0.23
+Nodes (6): b64url(), jwt(), ProviderPushSender, PushMessage, PushResult, PushSender
 
 ### Community 79 - "NotificationsService"
-Cohesion: 0.20
-Nodes (5): NotificationsService, main(), connection(), tick(), tick_()
+Cohesion: 0.25
+Nodes (3): NotificationsService, tick(), tick_()
 
 ### Community 80 - "Capture"
-Cohesion: 0.33
-Nodes (5): Capture(), pickImage(), readImage(), SuggestionCard(), useCaptureJob()
+Cohesion: 0.22
+Nodes (10): Capture(), pickImage(), readImage(), Source, SuggestionCard(), refreshUsage(), useAiUsage(), useAssistant() (+2 more)
 
-### Community 81 - "ContactScreen"
-Cohesion: 0.33
-Nodes (4): ContactScreen(), NewContact(), ContactForm(), useContact()
-
-### Community 82 - "src/push.ts"
-Cohesion: 0.24
-Nodes (9): expo-constants@~58.0.16, expo-notifications@~58.1.11, commitmentOf(), usePush(), registerDevice(), pushState, queryClient, expo-constants (+1 more)
+### Community 81 - "ref_zod"
+Cohesion: 0.22
+Nodes (7): Plan, PlanLimits, PLANS, limitsSchema, PLANS_FOR_SALE, subscriptionStatusSchema, usageSchema
 
 ### Community 83 - "AiService"
-Cohesion: 0.12
-Nodes (13): NewCommitment(), parseDraft(), SOURCES, Draft, AiUsage, AssistantInput, CaptureInput, CaptureJob (+5 more)
+Cohesion: 0.13
+Nodes (8): AiUsage, AssistantInput, CaptureInput, CaptureJob, AiController, AiService, toDto(), unavailable()
+
+### Community 84 - "core/tsconfig.json"
+Cohesion: 0.20
+Nodes (8): exclude, extends, compilerOptions, outDir, rootDir, types, extends, include
+
+### Community 85 - "compilerOptions"
+Cohesion: 0.25
+Nodes (8): compilerOptions, declaration, jsx, lib, module, moduleResolution, noEmit, types
+
+### Community 86 - "backend/tsconfig.json"
+Cohesion: 0.29
+Nodes (4): extends, include, extends, include
+
+### Community 87 - "compilerOptions"
+Cohesion: 0.29
+Nodes (7): compilerOptions, emitDecoratorMetadata, experimentalDecorators, outDir, rootDir, strictPropertyInitialization, types
+
+### Community 88 - "backend/tsconfig.build.json"
+Cohesion: 0.33
+Nodes (5): compilerOptions, declaration, rootDir, extends, include
+
+### Community 89 - "COMMIT — Environment & external requirements"
+Cohesion: 0.40
+Nodes (4): Backend, COMMIT — Environment & external requirements, External accounts the owner must provide (blocking items), Mobile (public by nature — never secrets)
 
 ## Knowledge Gaps
-- **2 isolated node(s):** `expo/tsconfig.base`, `redis`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 473 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 isolated node(s):** `expo/tsconfig.base`, `RFC-6238`, `redis`
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 534 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **33 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@nestjs/common` connect `app.module.ts` to `backend/package.json`, `sharing.service.ts`, `auth.service.ts`, `auth.controller.ts`, `commitment.ts`, `commitments.controller.ts`, `app.module.ts`, `http.ts`, `CurrentAuth`, `dependencies`, `commitments.service.ts`, `sharing.ts`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
-- **What connects `expo/tsconfig.base`, `redis` to the rest of the system?**
-  _2 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `devDependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
-- **Why does `COMMIT — Implementation status & roadmap` connect `COMMIT — Implementation status & roadmap` to `README.md`, `core.test.ts`?**
+- **Why does `react-dom` connect `pages.tsx` to `admin/package.json`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **What connects `expo/tsconfig.base`, `RFC-6238`, `redis` to the rest of the system?**
+  _3 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `pages.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.10714285714285714 - nodes in this community are weakly interconnected._
+- **Why does `AuthContext` connect `AuthContext` to `AuthContext`, `ContactsController`, `auth.service.ts`, `commitment.ts`, `ai.service.ts`, `commitments.controller.ts`, `http.ts`, `users.controller.ts`, `billing.controller.ts`, `EvidenceController`, `support.service.ts`, `AiService`, `CurrentAuth`, `auth.controller.ts`, `sharing.ts`, `NotificationsController`, `RateLimit`?**
   _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Should `auth.service.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.13763440860215054 - nodes in this community are weakly interconnected._
-- **Why does `PrismaService` connect `app.module.ts` to `RedisService`, `sharing.service.ts`, `auth.service.ts`, `commitment.ts`, `ContactsController`, `commitments.controller.ts`, `app.module.ts`, `harness.ts`, `Storage`, `CommitmentsService`, `NotificationsService`, `api-client.ts`, `commitments.service.ts`, `ApiError`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _Cohesion score 0.1310344827586207 - nodes in this community are weakly interconnected._
+- **Why does `CurrentAuth` connect `AuthContext` to `ContactsController`, `ai.service.ts`, `commitment.ts`, `users.controller.ts`, `commitments.controller.ts`, `http.ts`, `billing.controller.ts`, `AuthContext`, `EvidenceController`, `support.service.ts`, `AiService`, `CurrentAuth`, `auth.controller.ts`, `sharing.ts`, `NotificationsController`, `RateLimit`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Should `env` be split into smaller, more focused modules?**
   _Cohesion score 0.04878048780487805 - nodes in this community are weakly interconnected._

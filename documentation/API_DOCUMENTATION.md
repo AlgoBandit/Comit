@@ -155,9 +155,15 @@ GET `/subscriptions` → `{plan, status: active|cancelled|billing_issue|none, ex
 
 `/workspaces`, `/workspaces/:id/members`, `/organizations`, `/organizations/:id/members`, `/organizations/:id/commitments`.
 
-### Admin (separate guard, MFA, permission per route, every call audit-logged)
+### Support — ✅ implemented in Phase 7
 
-`/admin/auth/*`, `/admin/dashboard`, `/admin/users` (search returns account + subscription metadata, **never commitment contents**), `/admin/users/:id/suspend|restore|delete`, `/admin/subscriptions`, `/admin/ai`, `/admin/system`, `/admin/security`, `/admin/audit-logs`, `/admin/support/tickets`.
+POST `/support/tickets` `{subject, category: account|billing|bug|privacy|other, message}` → 201 ticket with messages (10/hour). GET `/support/tickets` (newest 100). GET `/support/tickets/:id` (only your own; others 404). POST `/support/tickets/:id/messages` `{body}` → 201, reopens the ticket. Messages show support agents by first name only.
+
+### Admin — ✅ implemented in Phase 7 (separate identity store, MFA, one permission per route, every call audit-logged)
+
+Auth: POST `/admin/auth/setup/preview` `{token}` (POST so the token stays out of logs) → authenticator key; POST `/admin/auth/setup` `{token, password, code}` → 204; POST `/admin/auth/login` `{email, password, code}` → sets the `commit_admin` cookie (HttpOnly, SameSite=Strict, Path=/api/v1/admin), returns `{id, email, name, role, csrfToken}`; GET `/admin/auth/me`; POST `/admin/auth/logout`. Every non-GET admin call needs header `X-CSRF-Token`. Errors: 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` / `CSRF_FAILED`, 503 `ADMIN_UNAVAILABLE` without `ADMIN_SECRET_KEY`.
+
+Routes and permissions (roles in `packages/core/src/validation/admin.ts`): `metrics:read` GET `/admin/dashboard`, `/admin/ai`, `/admin/system` · `security:read` GET `/admin/security` · `users:read` GET `/admin/users?q&status&cursor`, `/admin/users/:id` (account metadata only, **never commitment contents**) · `users:suspend` POST `/admin/users/:id/suspend|restore` `{justification}` (10–500 chars, saved in the audit log) · `billing:read` GET `/admin/subscriptions?plan&cursor` · `billing:sync` POST `/admin/users/:id/subscription/sync` · `support:read` GET `/admin/support/tickets?status&assignee=me|none|id`, `/admin/support/tickets/:id` · `support:write` POST `/admin/support/tickets/:id/messages` `{body, status}`, PATCH `/admin/support/tickets/:id` `{status?, assigneeAdminId?}` · `admins:manage` GET/POST `/admin/admins`, PATCH `/admin/admins/:id` `{role?, disabled?}` · `audit:read` GET `/admin/audit-logs?adminId&cursor`. Admin delete of a user comes with Phase 8.
 
 ### Health
 

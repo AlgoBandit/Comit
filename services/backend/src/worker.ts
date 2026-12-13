@@ -5,10 +5,11 @@ import { Logger } from 'nestjs-pino';
 import { AiService, CAPTURE_QUEUE, queueConnection } from './ai/ai.service.js';
 import { AppModule } from './app.module.js';
 import { loadConfig } from './config.js';
+import { TICK_QUEUE } from './infra.js';
 import { EVIDENCE_QUEUE, EvidenceService } from './evidence/evidence.service.js';
 import { NotificationsService } from './notifications/notifications.service.js';
 
-export const TICK_QUEUE = 'tick';
+export { TICK_QUEUE };
 
 /** Separate process from the API, same code: capture jobs, file scans, and a one-minute tick. */
 async function main() {

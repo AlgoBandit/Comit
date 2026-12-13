@@ -1,3 +1,8 @@
+import { AdminAuthService } from './admin/admin-auth.service.js';
+import { AdminAuthController, AdminController } from './admin/admin.controller.js';
+import { AdminService } from './admin/admin.service.js';
+import { SupportController } from './support/support.controller.js';
+import { SupportService } from './support/support.service.js';
 import { BillingController } from './billing/billing.controller.js';
 import { BillingService } from './billing/billing.service.js';
 import { REVENUECAT, revenueCatFrom } from './billing/revenuecat.js';
@@ -98,6 +103,9 @@ export class AppModule {
         ContactsController,
         AiController,
         BillingController,
+        SupportController,
+        AdminAuthController,
+        AdminController,
         SharingController,
         NotificationsController,
         EvidenceController,
@@ -118,6 +126,9 @@ export class AppModule {
         Storage,
         { provide: PUSH_SENDER, useValue: new ProviderPushSender(config) },
         BillingService,
+        SupportService,
+        AdminAuthService,
+        AdminService,
         { provide: REVENUECAT, useValue: revenueCatFrom(config) },
         { provide: AI_PROVIDER, useValue: createAiProvider(config) },
         { provide: APP_GUARD, useClass: RateLimitGuard },

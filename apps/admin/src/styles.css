@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --line: #8884;
+  --muted: #888;
+  --accent: #7b5cd6;
+  --bad: #c0392b;
+}
+body {
+  margin: 0;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  min-height: 100vh;
+}
+nav {
+  border-right: 1px solid var(--line);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+nav a {
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+nav a.on {
+  background: var(--accent);
+  color: white;
+}
+nav .who {
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+main {
+  padding: 24px 32px;
+  max-width: 1100px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 12px 0 24px;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.card b {
+  display: block;
+  font-size: 24px;
+}
+.card span,
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 16px;
+}
+th,
+td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  vertical-align: top;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+button {
+  cursor: pointer;
+  background: var(--accent);
+  color: white;
+  border: 0;
+}
+button.secondary {
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--line);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+form,
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 8px 0;
+}
+form.stack {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 360px;
+}
+.error {
+  color: var(--bad);
+}
+.message {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message.support {
+  border-color: var(--accent);
+}
+.center {
+  max-width: 380px;
+  margin: 10vh auto;
+  padding: 0 16px;
+}
+code {
+  overflow-wrap: anywhere;
+}

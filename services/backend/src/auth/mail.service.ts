@@ -72,4 +72,14 @@ export class MailService {
       text: `${body}\n\nOpen COMMIT to see it. You can turn these emails off in Profile → Notifications.`,
     });
   }
+
+  /** Awaited: the CLI and the invite call report a failed send instead of losing the link. */
+  sendAdminSetup(to: string, name: string, link: string) {
+    return this.transport.sendMail({
+      from: this.config.EMAIL_FROM,
+      to,
+      subject: 'Set up your COMMIT admin account',
+      text: `Hi ${name},\n\nYou were given access to the COMMIT admin console. Open this link to choose a password and connect an authenticator app:\n\n${link}\n\nThe link works once and expires in 48 hours. If you did not expect this, ignore this email and tell the COMMIT team.`,
+    });
+  }
 }

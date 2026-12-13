@@ -32,6 +32,7 @@ export const queueConnection = (config: Config) =>
 export class AiService implements OnModuleDestroy {
   private readonly log = new Logger(AiService.name);
   private readonly queue: Queue;
+  private readonly queueRedis: ReturnType<typeof queueConnection>;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -39,11 +40,13 @@ export class AiService implements OnModuleDestroy {
     @Inject(CONFIG) config: Config,
     @Inject(AI_PROVIDER) private readonly ai: AiProvider | null,
   ) {
-    this.queue = new Queue(CAPTURE_QUEUE, { connection: queueConnection(config) });
+    this.queueRedis = queueConnection(config);
+    this.queue = new Queue(CAPTURE_QUEUE, { connection: this.queueRedis });
   }
 
   async onModuleDestroy() {
     await this.queue.close();
+    this.queueRedis.disconnect(); // BullMQ never closes a connection it was handed
   }
 
   // ---------- Usage ----------

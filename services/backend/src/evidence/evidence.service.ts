@@ -19,6 +19,7 @@ const notFound = () => new ApiError(404, 'NOT_FOUND', 'Evidence not found');
 export class EvidenceService implements OnModuleDestroy {
   private readonly log = new Logger(EvidenceService.name);
   private readonly queue: Queue;
+  private readonly queueRedis: ReturnType<typeof queueConnection>;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -26,11 +27,13 @@ export class EvidenceService implements OnModuleDestroy {
     private readonly storage: Storage,
     @Inject(CONFIG) config: Config,
   ) {
-    this.queue = new Queue(EVIDENCE_QUEUE, { connection: queueConnection(config) });
+    this.queueRedis = queueConnection(config);
+    this.queue = new Queue(EVIDENCE_QUEUE, { connection: this.queueRedis });
   }
 
   async onModuleDestroy() {
     await this.queue.close();
+    this.queueRedis.disconnect(); // BullMQ never closes a connection it was handed
   }
 
   private ready() {

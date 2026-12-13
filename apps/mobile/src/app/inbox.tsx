@@ -36,6 +36,7 @@ export default function Inbox() {
             onPress={() => {
               if (!n.readAt) read.mutate(n.id);
               if (n.commitmentId) router.push(`/commitment/${n.commitmentId}`);
+              else if (n.type === 'support_reply') router.push('/support');
             }}
             style={[styles.card, !n.readAt && { borderWidth: 1, borderColor: colors.accentSoft }]}
           >

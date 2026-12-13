@@ -68,6 +68,7 @@ export const NOTIFICATION_TYPES = [
   'commitment_changed',
   'comment_added',
   'evidence_rejected',
+  'support_reply',
 ] as const;
 export const notificationSchema = z.object({
   id: z.uuid(),
