@@ -1,6 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 import {
   aiUsageSchema,
+  subscriptionStatusSchema,
+  usageSchema,
   createdEvidenceSchema,
   createdInvitationSchema,
   createEvidenceSchema,
@@ -581,6 +583,42 @@ export const ROUTES: RouteDoc[] = [
     auth: true,
     ok: { status: 204 },
     errors: [401, 403, 404],
+  },
+  // ---------- Subscriptions (Phase 6) ----------
+  {
+    method: 'get',
+    path: '/subscriptions',
+    summary: 'Current plan and subscription state (Free when nothing is live)',
+    auth: true,
+    ok: { status: 200, schema: subscriptionStatusSchema },
+    errors: [401],
+  },
+  {
+    method: 'get',
+    path: '/subscriptions/usage',
+    summary: 'Plan limits and what is used now',
+    auth: true,
+    ok: { status: 200, schema: usageSchema },
+    errors: [401],
+  },
+  {
+    method: 'post',
+    path: '/subscriptions/restore',
+    summary: 'Re-read the user from RevenueCat after a purchase or store restore',
+    auth: true,
+    ok: { status: 200, schema: subscriptionStatusSchema },
+    errors: [401, 429, 503],
+  },
+  {
+    method: 'post',
+    path: '/subscriptions/webhooks/revenuecat',
+    summary: 'RevenueCat webhook (Authorization header = shared secret); triggers a re-fetch',
+    auth: false,
+    body: z.object({
+      event: z.object({ id: z.string(), type: z.string(), app_user_id: z.string().optional() }),
+    }),
+    ok: { status: 200, schema: z.object({ received: z.boolean() }) },
+    errors: [400, 401, 503],
   },
 ];
 

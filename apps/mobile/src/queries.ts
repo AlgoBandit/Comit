@@ -25,6 +25,8 @@ import type {
   NotificationPreferences,
   RegisterDevice,
   Sharing,
+  SubscriptionStatus,
+  Usage,
   UpdateCommitment,
   UpdateMeInput,
 } from '@commit/core';
@@ -67,6 +69,7 @@ const refreshAll = () =>
       'contact',
       'shared',
       'inbox',
+      'usage',
     ].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
   );
 
@@ -372,4 +375,27 @@ export const useDeleteEvidence = (id: string) =>
     mutationFn: (evidenceId: string) =>
       api.request<void>(`/commitments/${id}/evidence/${evidenceId}`, { method: 'DELETE' }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['commitment', id, 'evidence'] }),
+  });
+
+// ---------- Phase 6: subscriptions ----------
+
+export const useSubscription = () =>
+  useQuery({
+    queryKey: ['subscription'],
+    queryFn: () => api.request<SubscriptionStatus>('/subscriptions'),
+  });
+
+export const useUsage = () =>
+  useQuery({ queryKey: ['usage'], queryFn: () => api.request<Usage>('/subscriptions/usage') });
+
+/** After a purchase or store restore: the server re-reads RevenueCat and decides the plan. */
+export const useSyncSubscription = () =>
+  useMutation({
+    mutationFn: () => api.request<SubscriptionStatus>('/subscriptions/restore', { method: 'POST' }),
+    onSuccess: (s) => {
+      queryClient.setQueryData(['subscription'], s);
+      return Promise.all(
+        ['usage', 'ai-usage'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
+      );
+    },
   });

@@ -47,7 +47,8 @@
     "EVIDENCE_UNAVAILABLE": "File uploads are not available right now.",
     "EVIDENCE_NOT_READY": "This file is not available.",
     "UPLOAD_MISSING": "The upload did not finish. Try again.",
-    "ALREADY_UPLOADED": "This file was already submitted."
+    "ALREADY_UPLOADED": "This file was already submitted.",
+    "BILLING_UNAVAILABLE": "Purchases are not set up on this server yet."
   },
   "validation": {
     "email": "Enter a valid email address.",
@@ -468,5 +469,44 @@
       "clean": "Tap to open",
       "rejected": "Rejected and deleted"
     }
+  },
+  "plans": {
+    "title": "Plans",
+    "see": "See plans",
+    "yourPlan": "Your plan: {{plan}}",
+    "current": "Your plan",
+    "name": {
+      "free": "Free",
+      "plus": "Plus",
+      "premium": "Premium",
+      "family": "Family",
+      "business": "Business"
+    },
+    "status": {
+      "active": "Renews automatically",
+      "cancelled": "Ends on {{date}}",
+      "billing_issue": "Payment problem: the store is retrying. Update your payment method to keep your plan."
+    },
+    "manage": "Manage subscription",
+    "usage": "This month",
+    "usageRow": {
+      "commitments": "Active commitments",
+      "ai": "AI operations",
+      "shared": "Shared commitments",
+      "storage": "File storage"
+    },
+    "perMonth": "{{price}}/month",
+    "limits": {
+      "commitments": "{{n}} active commitments",
+      "ai": "{{n}} AI operations a month",
+      "shared": "{{n}} shared commitments",
+      "storage": "{{size}} of files"
+    },
+    "yours": "Your current plan",
+    "choose": "Choose {{plan}}",
+    "restore": "Restore purchases",
+    "unavailable": "Purchases aren’t available in this build yet. Your plan and limits above are real.",
+    "noProducts": "No plans are on sale right now.",
+    "legal": "Payment is charged to your store account. Subscriptions renew monthly unless cancelled at least 24 hours before the period ends; manage or cancel in your store account settings. Your data is never deleted if you change plans."
   }
 }

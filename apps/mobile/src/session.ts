@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { ApiError, createApiClient } from './api-client';
+import { resetPurchases } from './billing';
 
 const REFRESH_KEY = 'commit.refreshToken';
 // Keychain/Keystore, readable only while unlocked, never restored to another device from a backup.
@@ -73,5 +74,6 @@ export async function signOut() {
       .catch(() => undefined);
   }
   await api.request('/auth/logout', { method: 'POST' }); // throws if offline: caller shows the error
+  await resetPurchases();
   await clear();
 }

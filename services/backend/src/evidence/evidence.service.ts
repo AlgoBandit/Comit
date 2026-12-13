@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type CreateEvidence, EVIDENCE_TYPES, type Evidence, PLAN_LIMITS } from '@commit/core';
+import { type CreateEvidence, EVIDENCE_TYPES, type Evidence } from '@commit/core';
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { queueConnection } from '../ai/ai.service.js';
@@ -7,6 +7,7 @@ import { CommitmentsService } from '../commitments/commitments.service.js';
 import { ApiError } from '../common/http.js';
 import { CONFIG, type Config } from '../config.js';
 import type { CommitmentEvidence } from '../generated/prisma/client.js';
+import { limitsOf, storageUsed } from '../billing/entitlements.js';
 import { PrismaService } from '../infra.js';
 import { displayName, notifyOthers } from '../notifications/notify.js';
 import { sniff, Storage } from './storage.js';
@@ -58,13 +59,8 @@ export class EvidenceService implements OnModuleDestroy {
       });
       // The owner's storage is what counts, whoever uploads; locked so parallel uploads can't overshoot.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${ownerUserId}, 0))`;
-      const used = await tx.commitmentEvidence.aggregate({
-        where: { commitment: { ownerUserId }, status: { not: 'rejected' } },
-        _sum: { sizeBytes: true },
-      });
-      // shortcut: everyone is on Free until subscriptions (Phase 6).
-      const limit = PLAN_LIMITS.free.storageBytes;
-      if ((used._sum.sizeBytes ?? 0) + input.sizeBytes > limit)
+      const limit = (await limitsOf(tx, ownerUserId)).storageBytes;
+      if ((await storageUsed(tx, ownerUserId)) + input.sizeBytes > limit)
         throw new ApiError(403, 'PLAN_LIMIT_STORAGE', 'The storage for this plan is full');
       return tx.commitmentEvidence.create({
         data: {
