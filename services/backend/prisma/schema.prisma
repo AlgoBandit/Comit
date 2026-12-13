@@ -1,4 +1,4 @@
-// Phase 1: identity tables only. Later phases add their tables in their own migrations.
+// Each phase adds its tables in its own migration. CHECK constraints and triggers are added by hand in the SQL.
 generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
@@ -29,19 +29,22 @@ enum EmailTokenPurpose {
 }
 
 model User {
-  id              String           @id @default(uuid(7)) @db.Uuid
-  email           String?          @unique // stored lowercase (CHECK in migration)
-  emailVerifiedAt DateTime?        @map("email_verified_at") @db.Timestamptz
-  status          UserStatus       @default(active)
-  lastLoginAt     DateTime?        @map("last_login_at") @db.Timestamptz
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  id              String               @id @default(uuid(7)) @db.Uuid
+  email           String?              @unique // stored lowercase (CHECK in migration)
+  emailVerifiedAt DateTime?            @map("email_verified_at") @db.Timestamptz
+  status          UserStatus           @default(active)
+  lastLoginAt     DateTime?            @map("last_login_at") @db.Timestamptz
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz
   identities      AuthIdentity[]
   sessions        Session[]
   emailTokens     EmailToken[]
   profile         UserProfile?
   preferences     UserPreferences?
   auditLogs       AuditLog[]
+  contacts        Contact[]
+  categories      CommitmentCategory[]
+  commitments     Commitment[]
 
   @@map("users")
 }
@@ -131,4 +134,174 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([type, createdAt])
   @@map("audit_logs")
+}
+
+// ---------- Phase 3: people and commitments ----------
+
+enum Priority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum AgreementState {
+  draft
+  awaiting_confirmation
+  confirmed
+  disputed
+  cancelled
+}
+
+enum FulfillmentState {
+  not_started
+  in_progress
+  waiting_on_dependency
+  completed
+}
+
+enum DeadlineKind {
+  none
+  date
+  datetime
+}
+
+enum ParticipantRole {
+  responsible
+  beneficiary
+}
+
+enum CommitmentSource {
+  manual
+  ai_text
+  ai_image
+  share
+  invite
+}
+
+/// People the user deals with. Private to the owner; never linked to another account before Phase 5 invitations.
+model Contact {
+  id           String                  @id @default(uuid(7)) @db.Uuid
+  ownerUserId  String                  @map("owner_user_id") @db.Uuid
+  displayName  String                  @map("display_name") @db.VarChar(120)
+  email        String?                 @db.VarChar(254)
+  phone        String?                 @db.VarChar(16)
+  notes        String?                 @db.VarChar(2000)
+  relationship String?                 @db.VarChar(20)
+  createdAt    DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime?               @map("deleted_at") @db.Timestamptz // kept so old commitments still name the person
+  owner        User                    @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  participants CommitmentParticipant[]
+
+  @@index([ownerUserId, displayName])
+  @@map("contacts")
+}
+
+/// owner_user_id NULL = one of the 11 system categories (seeded in the migration).
+model CommitmentCategory {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  ownerUserId String?      @map("owner_user_id") @db.Uuid
+  key         String       @db.VarChar(40)
+  name        String       @db.VarChar(60)
+  owner       User?        @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  commitments Commitment[]
+
+  @@unique([ownerUserId, key])
+  @@map("commitment_categories")
+}
+
+model Commitment {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  ownerUserId      String                  @map("owner_user_id") @db.Uuid
+  title            String                  @db.VarChar(200)
+  description      String?                 @db.VarChar(10000)
+  categoryId       String                  @map("category_id") @db.Uuid
+  priority         Priority                @default(normal)
+  agreementState   AgreementState          @map("agreement_state")
+  fulfillmentState FulfillmentState        @default(not_started) @map("fulfillment_state")
+  deadlineKind     DeadlineKind            @default(none) @map("deadline_kind")
+  deadlineDate     DateTime?               @map("deadline_date") @db.Date
+  deadlineAt       DateTime?               @map("deadline_at") @db.Timestamptz
+  deadlineTz       String?                 @map("deadline_tz") @db.VarChar(64)
+  /// When the deadline passes (datetime, or end of the local day for date-only). Used for sorting and "overdue".
+  dueAt            DateTime?               @map("due_at") @db.Timestamptz
+  amountMinor      BigInt?                 @map("amount_minor")
+  currency         String?                 @db.Char(3)
+  conditions       String?                 @db.VarChar(2000)
+  source           CommitmentSource        @default(manual)
+  version          Int                     @default(1)
+  archivedAt       DateTime?               @map("archived_at") @db.Timestamptz
+  completedAt      DateTime?               @map("completed_at") @db.Timestamptz
+  cancelledAt      DateTime?               @map("cancelled_at") @db.Timestamptz
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+  owner            User                    @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  category         CommitmentCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  participants     CommitmentParticipant[]
+  events           CommitmentEvent[]
+  comments         CommitmentComment[]
+  dependsOn        CommitmentDependency[]  @relation("dependent")
+  blocks           CommitmentDependency[]  @relation("dependency")
+
+  @@index([ownerUserId, agreementState, fulfillmentState])
+  @@index([ownerUserId, dueAt])
+  @@index([ownerUserId, updatedAt])
+  @@map("commitments")
+}
+
+/// Exactly one of is_self / contact_id (CHECK in migration). Other users join as participants in Phase 5.
+model CommitmentParticipant {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  commitmentId String          @map("commitment_id") @db.Uuid
+  role         ParticipantRole
+  isSelf       Boolean         @default(false) @map("is_self")
+  contactId    String?         @map("contact_id") @db.Uuid
+  position     Int             @default(0)
+  commitment   Commitment      @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  contact      Contact?        @relation(fields: [contactId], references: [id], onDelete: Cascade) // people are only soft-deleted; a hard delete happens only with account deletion
+
+  @@index([commitmentId])
+  @@index([contactId])
+  @@map("commitment_participants")
+}
+
+/// Append-only history (trigger in migration blocks UPDATE and direct DELETE).
+model CommitmentEvent {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  commitmentId String     @map("commitment_id") @db.Uuid
+  actorUserId  String?    @map("actor_user_id") @db.Uuid
+  type         String     @db.VarChar(40)
+  before       Json?
+  after        Json?
+  note         String?    @db.VarChar(500)
+  occurredAt   DateTime   @default(now()) @map("occurred_at") @db.Timestamptz
+  commitment   Commitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+
+  @@index([commitmentId, occurredAt])
+  @@map("commitment_events")
+}
+
+model CommitmentDependency {
+  commitmentId String     @map("commitment_id") @db.Uuid
+  dependsOnId  String     @map("depends_on_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  commitment   Commitment @relation("dependent", fields: [commitmentId], references: [id], onDelete: Cascade)
+  dependsOn    Commitment @relation("dependency", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@id([commitmentId, dependsOnId])
+  @@index([dependsOnId])
+  @@map("commitment_dependencies")
+}
+
+model CommitmentComment {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  commitmentId String     @map("commitment_id") @db.Uuid
+  authorUserId String?    @map("author_user_id") @db.Uuid
+  body         String     @db.VarChar(5000)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  commitment   Commitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+
+  @@index([commitmentId, createdAt])
+  @@map("commitment_comments")
 }

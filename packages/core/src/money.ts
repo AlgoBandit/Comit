@@ -4,7 +4,20 @@ export interface Money {
 }
 
 export function isValidCurrency(code: string): boolean {
-  return /^[A-Z]{3}$/.test(code) && Intl.supportedValuesOf('currency').includes(code);
+  if (!/^[A-Z]{3}$/.test(code)) return false;
+  // Hermes (mobile) lacks supportedValuesOf; the server, which has it, makes the final check.
+  return (
+    typeof Intl.supportedValuesOf !== 'function' ||
+    Intl.supportedValuesOf('currency').includes(code)
+  );
+}
+
+/** Digits after the decimal point for a currency (EUR 2, JPY 0). */
+export function currencyDigits(currency: string): number {
+  return (
+    new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  );
 }
 
 /** Totals per currency. Different currencies are never added together (no verified FX source). */

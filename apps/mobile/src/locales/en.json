@@ -19,7 +19,20 @@
     "ACCOUNT_UNAVAILABLE": "This account is not active. Contact support.",
     "VALIDATION_FAILED": "Some details are not valid. Check the form and try again.",
     "INVALID_REFRESH_TOKEN": "Your session has ended. Please sign in again.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "NOT_FOUND": "This no longer exists.",
+    "VERSION_CONFLICT": "This changed since you opened it. Go back and open it again.",
+    "INVALID_TRANSITION": "That step isn't possible right now.",
+    "COMMITMENT_FROZEN": "Cancelled commitments can't be changed.",
+    "PLAN_LIMIT_ACTIVE_COMMITMENTS": "You've reached the limit of active commitments on your plan. Complete or cancel one first.",
+    "DEPENDENCY_CYCLE": "That would make these commitments wait on each other.",
+    "DEPENDENCY_EXISTS": "It already waits on that.",
+    "UNKNOWN_CONTACT": "That person was removed.",
+    "UNKNOWN_CATEGORY": "That category no longer exists.",
+    "UNKNOWN_COMMITMENT": "That commitment no longer exists.",
+    "DUPLICATE_PARTY": "A person can appear only once.",
+    "IDEMPOTENCY_IN_PROGRESS": "Still saving. Try again in a moment.",
+    "IDEMPOTENCY_KEY_REUSED": "Please reopen the form and try again."
   },
   "validation": {
     "email": "Enter a valid email address.",
@@ -105,8 +118,23 @@
     "evening": "Good evening, {{name}}",
     "today": "Today is {{date}}",
     "emptyTitle": "No commitments yet",
-    "emptyBody": "Creating and tracking commitments arrives in the next update. Your account and preferences are ready.",
-    "profile": "Profile and settings"
+    "emptyBody": "Keep track of what you promised and what others promised you. Start with your first commitment.",
+    "profile": "Profile and settings",
+    "counts": {
+      "active": "Active",
+      "overdue": "Overdue",
+      "dueToday": "Due today",
+      "waiting": "Waiting",
+      "draft": "Drafts",
+      "disputed": "Disputed"
+    },
+    "lists": {
+      "overdue": "Overdue",
+      "dueToday": "Due today",
+      "upcoming": "Coming up"
+    },
+    "owedToMe": "Owed to you: {{amount}}",
+    "iOwe": "You owe: {{amount}}"
   },
   "notYet": {
     "title": "Not available yet",
@@ -117,5 +145,201 @@
     "saved": "Saved.",
     "signOut": "Sign out",
     "signedOutFailed": "Couldn't reach COMMIT to sign out. Check your connection and try again."
+  },
+  "commitments": {
+    "search": "Search",
+    "searchHint": "Title, notes or person",
+    "noMatches": "Nothing matches your search.",
+    "empty": {
+      "active": "No active commitments. Tap + to add one.",
+      "completed": "Nothing completed yet.",
+      "cancelled": "Nothing cancelled.",
+      "archived": "Nothing archived."
+    },
+    "status": {
+      "active": "Active",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "archived": "Archived"
+    },
+    "filter": {
+      "all": "All",
+      "mine": "I promised",
+      "theirs": "Promised to me"
+    },
+    "direction": {
+      "mine": "To {{names}}",
+      "theirs": "From {{names}}",
+      "personal": "Just me"
+    },
+    "condition": {
+      "overdue": "Overdue since {{date}}",
+      "due_today": "Due today, {{date}}",
+      "upcoming": "Due {{date}}"
+    },
+    "agreement": {
+      "draft": "Draft",
+      "awaiting_confirmation": "Awaiting confirmation",
+      "confirmed": "Confirmed",
+      "disputed": "Disputed",
+      "cancelled": "Cancelled"
+    },
+    "fulfillment": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "waiting_on_dependency": "Waiting",
+      "completed": "Completed"
+    }
+  },
+  "categories": {
+    "personal": "Personal",
+    "family": "Family",
+    "relationship": "Relationship",
+    "financial": "Financial",
+    "work": "Work",
+    "business": "Business",
+    "customer": "Customer",
+    "delivery": "Delivery",
+    "service": "Service",
+    "purchase": "Purchase",
+    "other": "Other"
+  },
+  "priority": {
+    "low": "Low priority",
+    "normal": "Normal priority",
+    "high": "High priority",
+    "urgent": "Urgent"
+  },
+  "form": {
+    "newTitle": "New commitment",
+    "editTitle": "Edit commitment",
+    "title": "What was promised?",
+    "titleHint": "e.g. Pay back the concert ticket",
+    "who": "Who promised?",
+    "whoOptions": {
+      "mine": "I promised someone",
+      "theirs": "Someone promised me",
+      "personal": "A promise to myself"
+    },
+    "person": "Person",
+    "personHint": "Type a name",
+    "addPerson": "Add “{{name}}”",
+    "tapToChange": "Tap to change",
+    "partiesLocked": "This commitment involves several people, so who promised what can't be changed here.",
+    "category": "Category",
+    "priority": "Priority",
+    "deadline": "Deadline",
+    "deadlineKinds": {
+      "none": "No deadline",
+      "date": "Date",
+      "datetime": "Date and time"
+    },
+    "amount": "Amount (optional)",
+    "currency": "Currency",
+    "description": "Details (optional)",
+    "conditions": "Conditions (optional)",
+    "conditionsHint": "e.g. Only if the weather is good",
+    "agreed": "The other person already agreed",
+    "create": "Save commitment",
+    "save": "Save changes",
+    "errors": {
+      "title": "Say what was promised.",
+      "person": "Choose or add the person.",
+      "amount": "Enter a valid amount and 3-letter currency code, e.g. 12.50 EUR."
+    }
+  },
+  "actions": {
+    "request_confirmation": "Ask to confirm",
+    "dispute": "Dispute",
+    "cancel": "Cancel commitment",
+    "start": "Start",
+    "wait": "Mark waiting",
+    "resume": "Resume",
+    "complete": "Mark done",
+    "reopen": "Reopen",
+    "archive": "Archive",
+    "restore": "Restore",
+    "confirmText": {
+      "cancel": "Cancelled commitments can no longer be changed. Continue?",
+      "dispute": "Mark this commitment as disputed?"
+    },
+    "confirm": "Mark agreed"
+  },
+  "detail": {
+    "you": "You",
+    "archived": "Archived",
+    "edit": "Edit",
+    "delete": "Delete commitment",
+    "deleteConfirm": "This deletes the commitment and its history for good. This cannot be undone.",
+    "dependsOn": "Waits on",
+    "noDependencies": "Doesn't wait on anything.",
+    "remove": "Remove",
+    "blocks": "Holding up: {{titles}}",
+    "findCommitment": "Find a commitment",
+    "addDependency": "Add something it waits on",
+    "comments": "Comments",
+    "addComment": "Add a comment",
+    "send": "Add comment",
+    "history": "History",
+    "older": "Show more"
+  },
+  "events": {
+    "created": "Created",
+    "updated": "Changed {{fields}}",
+    "state_changed": "Status changed",
+    "archived": "Archived",
+    "restored": "Restored",
+    "comment_added": "Comment added",
+    "dependency_added": "Now waits on “{{title}}”",
+    "dependency_removed": "Removed a dependency",
+    "action": {
+      "request_confirmation": "Asked to confirm",
+      "confirm": "Marked agreed",
+      "dispute": "Disputed",
+      "cancel": "Cancelled",
+      "start": "Started",
+      "wait": "Marked waiting",
+      "resume": "Resumed",
+      "complete": "Marked done",
+      "reopen": "Reopened"
+    },
+    "fields": {
+      "title": "title",
+      "description": "details",
+      "categoryId": "category",
+      "priority": "priority",
+      "deadline": "deadline",
+      "amount": "amount",
+      "conditions": "conditions",
+      "parties": "people"
+    }
+  },
+  "people": {
+    "newTitle": "Add person",
+    "search": "Search people",
+    "empty": "No people yet. Tap + to add someone, or add them while creating a commitment.",
+    "name": "Name",
+    "phone": "Phone (optional)",
+    "notes": "Notes (optional)",
+    "relationships": {
+      "family": "Family",
+      "partner": "Partner",
+      "friend": "Friend",
+      "colleague": "Colleague",
+      "customer": "Customer",
+      "supplier": "Supplier",
+      "other": "Other"
+    },
+    "summary": "Owes you {{theyOwe}} · You owe {{iOwe}}",
+    "theyOwe_one": "Owes you {{count}}",
+    "theyOwe_other": "Owes you {{count}}",
+    "iOwe_one": "You owe {{count}}",
+    "iOwe_other": "You owe {{count}}",
+    "noCommitments": "No commitments with this person yet.",
+    "delete": "Remove person",
+    "deleteConfirm": "Remove {{name}}? Past commitments keep the name."
+  },
+  "timeline": {
+    "empty": "Nothing has happened yet. Changes to your commitments show up here."
   }
 }

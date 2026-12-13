@@ -2,7 +2,7 @@
 
 Personal commitment management: capture, track and fulfil promises between you and other people. iOS + Android (Expo/React Native), NestJS + PostgreSQL backend, AI-assisted capture, admin web dashboard.
 
-**Status: Phase 2: mobile app foundation** (auth, onboarding, profile, Home shell) on top of the Phase 1 backend. Commitments arrive in Phase 3. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
+**Status: Phase 3: commitment engine.** Create, track and complete commitments with people, deadlines, money, dependencies, comments and history, on iOS (Expo Go) against the local API. AI capture comes in Phase 4; sharing, reminders and evidence uploads in Phase 5. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
 
 ## Local development
 
