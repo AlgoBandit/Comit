@@ -6,3 +6,5 @@ package-lock.json
 graphify-out
 apps/mobile/.expo
 apps/mobile/expo-env.d.ts
+apps/mobile/ios
+apps/mobile/android

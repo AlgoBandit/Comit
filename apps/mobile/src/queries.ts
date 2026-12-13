@@ -1,4 +1,8 @@
 import type {
+  AiUsage,
+  AssistantInput,
+  CaptureInput,
+  CaptureJob,
   Category,
   Comment,
   Commitment,
@@ -182,4 +186,41 @@ export const useDeleteContact = (id: string) =>
       queryClient.removeQueries({ queryKey: ['contact', id] });
       return refreshAll();
     },
+  });
+
+// ---------- Phase 4: AI capture and assistant ----------
+
+export const useAiUsage = () =>
+  useQuery({ queryKey: ['ai-usage'], queryFn: () => api.request<AiUsage>('/ai/usage') });
+
+const refreshUsage = () => queryClient.invalidateQueries({ queryKey: ['ai-usage'] });
+
+export const useCapture = () =>
+  useMutation({
+    mutationFn: ({ body, key }: { body: CaptureInput; key: string }) =>
+      api.request<CaptureJob>('/capture', {
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': key },
+      }),
+    onSettled: refreshUsage,
+  });
+
+/** Polls until the worker has finished the job. */
+export const useCaptureJob = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['capture', id],
+    queryFn: () => api.request<CaptureJob>(`/capture/${id}`),
+    enabled: !!id,
+    refetchInterval: (q) => {
+      const status = q.state.data?.status;
+      return status === 'succeeded' || status === 'failed' ? false : 1500;
+    },
+  });
+
+export const useAssistant = () =>
+  useMutation({
+    mutationFn: (body: AssistantInput) =>
+      api.request<{ reply: string }>('/assistant', { method: 'POST', body }),
+    onSettled: refreshUsage,
   });

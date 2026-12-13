@@ -32,7 +32,11 @@
     "UNKNOWN_COMMITMENT": "That commitment no longer exists.",
     "DUPLICATE_PARTY": "A person can appear only once.",
     "IDEMPOTENCY_IN_PROGRESS": "Still saving. Try again in a moment.",
-    "IDEMPOTENCY_KEY_REUSED": "Please reopen the form and try again."
+    "IDEMPOTENCY_KEY_REUSED": "Please reopen the form and try again.",
+    "AI_UNAVAILABLE": "AI features aren't set up on this server yet.",
+    "AI_FAILED": "The AI couldn't process this. Nothing was charged. Try again.",
+    "PLAN_LIMIT_AI_OPS": "You've used all AI operations for this month.",
+    "QUEUE_UNAVAILABLE": "Capture is temporarily unavailable. Try again shortly."
   },
   "validation": {
     "email": "Enter a valid email address.",
@@ -134,11 +138,8 @@
       "upcoming": "Coming up"
     },
     "owedToMe": "Owed to you: {{amount}}",
-    "iOwe": "You owe: {{amount}}"
-  },
-  "notYet": {
-    "title": "Not available yet",
-    "body": "This section is being built and will appear in a future update."
+    "iOwe": "You owe: {{amount}}",
+    "capture": "Capture"
   },
   "profile": {
     "title": "Profile",
@@ -341,5 +342,37 @@
   },
   "timeline": {
     "empty": "Nothing has happened yet. Changes to your commitments show up here."
+  },
+  "capture": {
+    "title": "Capture",
+    "intro": "Paste a message, share it from another app, or scan a photo. COMMIT suggests commitments; nothing is saved until you review it.",
+    "text": "Text",
+    "hint": "e.g. “Anna will pay me back 45 € by Friday”",
+    "scan": "Read text from a photo",
+    "noText": "No text found in that image.",
+    "ocrFailed": "Couldn't read the image.",
+    "tooShort": "Add a bit more text.",
+    "find": "Find commitments",
+    "working": "Reading…",
+    "usage": "{{used}} of {{limit}} AI operations used this month",
+    "none": "No commitments found in this text.",
+    "review": "Tap a suggestion to check it and save it.",
+    "reviewHint": "Opens the form filled in, for you to check",
+    "reviewAndSave": "Review and save →",
+    "rejected_one": "{{count}} suggestion was dropped because it was not in your text.",
+    "rejected_other": "{{count}} suggestions were dropped because they were not in your text.",
+    "again": "Capture something else",
+    "direction": {
+      "i_owe": "You → {{name}}",
+      "they_owe": "{{name}} → you",
+      "personal": "Personal"
+    }
+  },
+  "assistant": {
+    "intro": "Ask about your commitments: what is due, who owes you, what is waiting. It can read, not change anything.",
+    "question": "Your question",
+    "hint": "What is overdue?",
+    "send": "Ask",
+    "clear": "Start over"
   }
 }

@@ -55,7 +55,20 @@ function Dashboard() {
   if (dash.isPending) return <ActivityIndicator color={colors.accentSoft} />;
   if (dash.isError) return <ErrorMessage error={dash.error} />;
   const { counts, money } = dash.data;
-  const add = <Button label={t('form.newTitle')} onPress={() => router.push('/commitment/new')} />;
+  const add = (
+    <View style={{ flexDirection: 'row', gap: space.sm }}>
+      <View style={{ flex: 1 }}>
+        <Button label={t('form.newTitle')} onPress={() => router.push('/commitment/new')} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Button
+          variant="secondary"
+          label={t('home.capture')}
+          onPress={() => router.push('/capture')}
+        />
+      </View>
+    </View>
+  );
 
   if (counts.active === 0) {
     return (

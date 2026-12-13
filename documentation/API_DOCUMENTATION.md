@@ -20,7 +20,7 @@ Base: `/api/v1`. JSON only. OpenAPI 3.1 generated from the NestJS controllers + 
   No stack traces. `requestId` also in `X-Request-Id` header.
 - **Status codes**: 200, 201 (created), 202 (async job accepted), 204, 400 (validation), 401, 402-style limits use **403** with `code` `PLAN_LIMIT_*` / `FEATURE_NOT_IN_PLAN`, 404, 409 (version conflict / duplicate), 422 (invalid transition), 429 (rate limit, `Retry-After`), 503 (dependency down, e.g. AI).
 - **Pagination**: cursor-based: `?limit=50&cursor=…` → `{ items, nextCursor }`. Max limit 100.
-- **Idempotency**: `Idempotency-Key` header required on POSTs that create records or spend usage (`/commitments`, `/capture/*`, `/ai/*`, `/invitations`, `/users/me/export`). Stored 24h per user; replays return the original response.
+- **Idempotency**: `Idempotency-Key` header required on POSTs that create records or spend usage (`/commitments`, `/capture`, `/invitations`, `/users/me/export`). Stored 24h per user; replays return the original response.
 - **Concurrency**: PATCH bodies carry `version`; stale → `409 VERSION_CONFLICT` with current record.
 - **Mass assignment**: request schemas are explicit allowlists; owner/ids/state fields are never accepted from bodies except through dedicated transition endpoints.
 - **Rate limits** (Redis, per IP + per user): auth 10/min/IP, email-sending routes 5/15 min/IP, 5 failed logins/15 min/email; general 300/min/IP (implemented); AI 30/min/user; general 300/min/user.
@@ -72,7 +72,7 @@ Every by-ID route answers `404 NOT_FOUND` for anything the caller does not own, 
 | GET /dashboard                                    | counts (active, overdue, dueToday, upcoming, waiting, draft, disputed), the overdue/today/upcoming lists (10 each), money owed to me and by me per currency                                                                                                                                                                                     |
 | GET /categories                                   | the 11 system categories (custom ones are a Plus feature, Phase 6)                                                                                                                                                                                                                                                                              |
 
-Not built yet: evidence uploads (Phase 5, with malware scanning), reminders (Phase 5), participants beyond self and own contacts (Phase 5), `source`/`captureJobId` (Phase 4).
+Not built yet: evidence uploads (Phase 5, with malware scanning), reminders (Phase 5), participants beyond self and own contacts (Phase 5), `captureJobId`. `source` (`manual` default, `ai_text`, `ai_image`, `share`) is accepted on create and returned on reads since Phase 4.
 
 `CommitmentCreate` (Zod schema `createCommitmentSchema` in `@commit/core`):
 
@@ -91,30 +91,28 @@ Not built yet: evidence uploads (Phase 5, with malware scanning), reminders (Pha
 
 GET `/contacts?q`, POST `/contacts`, GET/PATCH/DELETE `/contacts/:id` (delete is soft: past commitments keep the name), GET `/contacts/:id/commitments` (same query as GET /commitments). Each contact carries `activeTheyOwe` and `activeIOwe`.
 
-### Capture & AI
+### Capture & AI — ✅ implemented in Phase 4 (real extraction unverified until an OpenAI key is set)
 
-| Method & path                 | Notes                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| POST /capture/text            | {text(..20k chars), source:'paste'                                                               | 'share'                                                                                                        | 'ocr' | 'manual'} → 202 {jobId}; reserves 1 AI op |
-| POST /capture/image           | presigned upload of image for server-side vision fallback (Plus+) → 202 {jobId}                  |
-| GET /capture/status/:jobId    | {status, suggestions?: ExtractionSuggestion[], error?}                                           |
-| POST /capture/:jobId/decision | {suggestionIndex, decision:'rejected'} (accepts happen via POST /commitments with captureJobId)  |
-| POST /ai/assistant            | {conversationId?, message} → {answer, citations:[{commitmentId,title}], proposedActions?: [...]} |
-| POST /ai/summary              | {period:'daily'                                                                                  | 'weekly'} → generated from DB facts (Plus+); daily briefing _counts_ on Home are plain SQL, free for all plans |
-| GET /ai/usage                 | used / limit / period reset                                                                      |
+Without `OPENAI_API_KEY`/`OPENAI_MODEL` on the server, POST /capture and POST /assistant answer **503 `AI_UNAVAILABLE`** and charge nothing.
 
-`ExtractionSuggestion` (validated twice: provider JSON schema + our Zod):
+| Method & path     | Notes                                                                        |
+| ----------------- | ---------------------------------------------------------------------------- |
+| GET /ai/usage     | `{period:'2026-12', used, limit, available}`; period = calendar month in UTC |
+| POST /capture     | `Idempotency-Key` required. `{text (3..8000), source:'ai_text'               | 'ai_image'                                                                                                                                                                                        | 'share'}`→ 202 job. Reserves 1 AI op (403`PLAN_LIMIT_AI_OPS` at the limit); the op is given back if the job fails. Images are read on the phone |
+| GET /capture/{id} | `{id, status:'queued'                                                        | 'running'                                                                                                                                                                                         | 'succeeded'                                                                                                                                     | 'failed', source, suggestions[], rejected, errorCode, createdAt}`; owner only (404 otherwise). The input text is deleted when the job finishes |
+| POST /assistant   | `{messages:[{role:'user'                                                     | 'assistant', content}] (1..20, last from user)}`→`{reply}`. 1 AI op, given back on failure (502 `AI_FAILED`). Read-only tools: `list_commitments`, `get_commitment`, `get_overview`, owner-scoped |
+
+Suggestion (model output is validated by the provider's JSON schema and again by Zod, then `checkSuggestion` drops any suggestion whose `quote` is not in the input and any invalid date, time, amount or currency):
 
 ```ts
-{ kind: 'promise'|'request'|'suggestion'|'question'|'hypothetical'|'casual'|'completed_action'|'expectation'|'uncertain_agreement',
-  isCommitment: boolean, title, description, action,
-  responsible: {who:'speaker'|'recipient'|'named', name?}, beneficiary: {...same},
-  deadline: {text, resolved?: {kind, date?, at?, tz}} | null,
-  amount: {minor, currency} | null, conditions: string[], dependencies: string[],
-  category, confidence: 'high'|'medium'|'low', uncertainFields: string[],
-  sourceQuote: string /* exact substring of input, verified server-side */, explanation,
-  possibleDuplicateOf?: uuid }
+{ title, details: string|null, direction: 'i_owe'|'they_owe'|'personal', personName: string|null,
+  deadlineDate: 'YYYY-MM-DD'|null, deadlineTime: 'HH:MM'|null, amount: {minor, currency}|null,
+  categoryKey, quote }
 ```
+
+Saving: the app opens the normal create form filled with the suggestion; the user reviews and saves through POST /commitments with `source` set. AI never writes commitments.
+
+Not built (planned): server-side image fallback for Plus+, `/ai/summary`, rejecting suggestions on the server, duplicate detection, assistant citations.
 
 ### Sharing
 

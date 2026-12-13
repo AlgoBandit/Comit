@@ -1,6 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import {
+  aiUsageSchema,
   apiErrorSchema,
+  assistantInputSchema,
+  assistantReplySchema,
+  captureInputSchema,
+  captureJobSchema,
   categoryListSchema,
   commentInputSchema,
   commentListSchema,
@@ -352,6 +357,43 @@ export const ROUTES: RouteDoc[] = [
     query: commitmentListQuerySchema.omit({ contactId: true }),
     ok: { status: 200, schema: commitmentListSchema },
     errors: [400, 401, 404],
+  },
+  // ---------- AI (Phase 4) ----------
+  {
+    method: 'get',
+    path: '/ai/usage',
+    summary: 'AI operations used this month (UTC) and whether AI is configured',
+    auth: true,
+    ok: { status: 200, schema: aiUsageSchema },
+    errors: [401],
+  },
+  {
+    method: 'post',
+    path: '/capture',
+    summary:
+      'Find commitments in text (needs Idempotency-Key). Costs 1 AI operation; given back if it fails',
+    auth: true,
+    idempotent: true,
+    body: captureInputSchema,
+    ok: { status: 202, schema: captureJobSchema },
+    errors: [400, 401, 403, 409, 422, 429, 503],
+  },
+  {
+    method: 'get',
+    path: '/capture/{id}',
+    summary: 'Capture job status and checked suggestions',
+    auth: true,
+    ok: { status: 200, schema: captureJobSchema },
+    errors: [401, 404],
+  },
+  {
+    method: 'post',
+    path: '/assistant',
+    summary: 'Ask about your commitments (read-only). Costs 1 AI operation',
+    auth: true,
+    body: assistantInputSchema,
+    ok: { status: 200, schema: assistantReplySchema },
+    errors: [400, 401, 403, 429, 502, 503],
   },
 ];
 
