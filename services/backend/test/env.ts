@@ -10,4 +10,10 @@ export const testEnv = {
   APP_LINK_BASE_URL: 'commit://',
   TRUST_PROXY: '1',
   LOG_LEVEL: 'silent',
+  // Local S3 (SeaweedFS) and ClamAV from infrastructure/local/docker-compose.yml.
+  S3_BUCKET: 'commit-test',
+  S3_ENDPOINT: process.env.TEST_S3_ENDPOINT ?? 'http://localhost:8333',
+  S3_ACCESS_KEY_ID: 'local',
+  S3_SECRET_ACCESS_KEY: 'local',
+  CLAMAV_HOST: process.env.TEST_CLAMAV_HOST ?? '127.0.0.1',
 };

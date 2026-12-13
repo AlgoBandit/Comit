@@ -42,6 +42,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Start S3 storage and ClamAV (evidence tests)
+        # Not service containers: SeaweedFS needs a command, and ClamAV loads signatures for ~1-2 min.
+        run: |
+          docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:latest server -s3 -dir=/data -s3.port=8333 -ip.bind=0.0.0.0
+          docker run -d --name clamav -p 3310:3310 clamav/clamav-debian:stable
       - run: npm ci
       - run: npm audit --audit-level=high
       - name: Secret scan
@@ -49,5 +54,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - name: Wait for ClamAV
+        run: for i in $(seq 1 90); do printf 'zPING\0' | nc -w 2 localhost 3310 | grep -q PONG && exit 0; sleep 3; done; docker logs clamav | tail -20; exit 1
       - run: npm test
       - run: npm run build

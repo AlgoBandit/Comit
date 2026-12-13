@@ -9,6 +9,7 @@ import {
   type PartyRef,
   startOfLocalDay,
   type Suggestion,
+  localWallTime,
 } from '@commit/core';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { randomUUID } from 'expo-crypto';
@@ -62,13 +63,6 @@ const WHO: Record<Suggestion['direction'], Who> = {
   personal: 'personal',
 };
 
-/** The suggested local date and time as an instant in the user's zone. */
-function draftInstant(s: Suggestion, tz: string): Date {
-  // shortcut: adds the clock time to local midnight, so it is an hour off on DST switch days; the user sees and can fix it in the picker.
-  const [h = 12, m = 0] = s.deadlineTime?.split(':').map(Number) ?? [];
-  return new Date(startOfLocalDay(s.deadlineDate!, tz).getTime() + (h * 60 + m) * 60_000);
-}
-
 export function CommitmentForm({ initial, draft }: { initial?: CommitmentDetail; draft?: Draft }) {
   const { t } = useTranslation();
   const me = useMe().data!;
@@ -91,7 +85,7 @@ export function CommitmentForm({ initial, draft }: { initial?: CommitmentDetail;
   const [tz] = useState(d.kind === 'none' ? me.timezone : d.tz);
   const [picked, setPicked] = useState(() =>
     s?.deadlineDate
-      ? draftInstant(s, tz)
+      ? localWallTime(s.deadlineDate, s.deadlineTime ?? '12:00', tz)
       : d.kind === 'date'
         ? new Date(startOfLocalDay(d.date, d.tz).getTime() + 12 * 3_600_000)
         : d.kind === 'datetime'

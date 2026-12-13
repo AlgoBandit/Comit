@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { CommitmentRow, Section } from '../../commitment-ui';
 import { formatMoney } from '../../format';
-import { useDashboard, useMe } from '../../queries';
+import { useDashboard, useInbox, useMe } from '../../queries';
 import { colors, minTouch, space } from '../../theme';
 import { Button, ErrorMessage, Screen, styles, T } from '../../ui';
 
@@ -29,6 +29,7 @@ export default function Home() {
             {t('home.today', { date: formatDateOnly(localDate(now, me.timezone), me.dateFormat) })}
           </T>
         </View>
+        <Bell />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('home.profile')}
@@ -46,6 +47,50 @@ export default function Home() {
 
       <Dashboard />
     </Screen>
+  );
+}
+
+function Bell() {
+  const { t } = useTranslation();
+  const unread = useInbox().data?.unread ?? 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('inbox.open', { count: unread })}
+      onPress={() => router.push('/inbox')}
+      style={{
+        minWidth: minTouch,
+        minHeight: minTouch,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Ionicons
+        name={unread ? 'notifications' : 'notifications-outline'}
+        size={28}
+        color={colors.accentSoft}
+      />
+      {unread ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 6,
+            right: 4,
+            minWidth: 18,
+            height: 18,
+            borderRadius: 9,
+            backgroundColor: colors.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 4,
+          }}
+        >
+          <T variant="caption" style={{ color: colors.onAccent }}>
+            {unread > 99 ? '99+' : String(unread)}
+          </T>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 

@@ -101,3 +101,51 @@ export function dueInstant(deadline: Deadline): Date | null {
   const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
   return startOfLocalDay(next, deadline.tz);
 }
+
+/**
+ * The instant a wall-clock time happens on a local day (DST-safe). A time repeated when clocks go
+ * back gives the first occurrence; a time skipped when they go forward gives the shifted time after
+ * the jump (02:30 on Berlin's spring-forward day → 03:30 local).
+ */
+const DAY = 86_400_000;
+export function localWallTime(ymd: string, hhmm: string, tz: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number) as [number, number, number];
+  const [h, min] = hhmm.split(':').map(Number) as [number, number];
+  const wall = Date.UTC(y, m - 1, d, h, min);
+  // The offsets a day either side are the two possible ones around any clock change.
+  const candidates = [wall - zoneOffset(wall - DAY, tz), wall - zoneOffset(wall + DAY, tz)];
+  const exact = candidates.filter((t) => t + zoneOffset(t, tz) === wall);
+  return new Date(exact.length ? Math.min(...exact) : Math.max(...candidates));
+}
+
+export type ReminderKind = 'heads_up' | 'overdue';
+export const REMINDER_HOUR = '09:00';
+
+/**
+ * When to remind about a deadline. Date-only: 09:00 local on the day, and 09:00 the next morning
+ * if still open. Timed: one hour before, and at the deadline. Past times are left out.
+ */
+export function reminderTimes(deadline: Deadline, now: Date): { kind: ReminderKind; at: Date }[] {
+  if (deadline.kind === 'none') return [];
+  const times =
+    deadline.kind === 'date'
+      ? [
+          {
+            kind: 'heads_up' as const,
+            at: localWallTime(deadline.date, REMINDER_HOUR, deadline.tz),
+          },
+          {
+            kind: 'overdue' as const,
+            at: localWallTime(
+              localDate(dueInstant(deadline)!, deadline.tz),
+              REMINDER_HOUR,
+              deadline.tz,
+            ),
+          },
+        ]
+      : [
+          { kind: 'heads_up' as const, at: new Date(deadline.at.getTime() - 3_600_000) },
+          { kind: 'overdue' as const, at: deadline.at },
+        ];
+  return times.filter((t) => t.at.getTime() > now.getTime());
+}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTransition,
   checkSuggestion,
+  localWallTime,
+  reminderTimes,
   type RawSuggestion,
   createCommitmentSchema,
   currencyDigits,
@@ -270,5 +272,49 @@ describe('checkSuggestion (AI output gate)', () => {
     );
     expect(s).toMatchObject({ deadlineDate: null, deadlineTime: null, amount: null });
     expect(checkSuggestion({ ...base, personName: null }, text)?.direction).toBe('personal');
+  });
+});
+
+describe('localWallTime and reminders across DST', () => {
+  const iso = (d: Date) => d.toISOString();
+  it('places 09:00 correctly on both sides of a clock change', () => {
+    // Berlin springs forward 2026-03-29 02:00 → 03:00 and falls back 2026-10-25 03:00 → 02:00.
+    expect(iso(localWallTime('2026-03-28', '09:00', 'Europe/Berlin'))).toBe(
+      '2026-03-28T08:00:00.000Z',
+    );
+    expect(iso(localWallTime('2026-03-29', '09:00', 'Europe/Berlin'))).toBe(
+      '2026-03-29T07:00:00.000Z',
+    );
+    expect(iso(localWallTime('2026-10-25', '09:00', 'Europe/Berlin'))).toBe(
+      '2026-10-25T08:00:00.000Z',
+    );
+    expect(iso(localWallTime('2026-03-08', '09:00', 'America/New_York'))).toBe(
+      '2026-03-08T13:00:00.000Z',
+    );
+  });
+  it('handles skipped and repeated wall times', () => {
+    expect(iso(localWallTime('2026-03-29', '02:30', 'Europe/Berlin'))).toBe(
+      '2026-03-29T01:30:00.000Z',
+    ); // shifted to 03:30 CEST
+    expect(iso(localWallTime('2026-10-25', '02:30', 'Europe/Berlin'))).toBe(
+      '2026-10-25T00:30:00.000Z',
+    ); // first 02:30 (CEST)
+  });
+  it('schedules heads-up and overdue for date and timed deadlines, skipping the past', () => {
+    const now = new Date('2026-03-01T00:00:00Z');
+    expect(
+      reminderTimes({ kind: 'date', date: '2026-03-28', tz: 'Europe/Berlin' }, now).map((r) => [
+        r.kind,
+        iso(r.at),
+      ]),
+    ).toEqual([
+      ['heads_up', '2026-03-28T08:00:00.000Z'],
+      ['overdue', '2026-03-29T07:00:00.000Z'], // next morning is already summer time
+    ]);
+    const at = new Date('2026-03-10T12:00:00Z');
+    expect(
+      reminderTimes({ kind: 'datetime', at, tz: 'UTC' }, new Date('2026-03-10T11:30:00Z')),
+    ).toEqual([{ kind: 'overdue', at }]);
+    expect(reminderTimes({ kind: 'none' }, now)).toEqual([]);
   });
 });

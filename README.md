@@ -2,7 +2,7 @@
 
 Personal commitment management: capture, track and fulfil promises between you and other people. iOS + Android (Expo/React Native), NestJS + PostgreSQL backend, AI-assisted capture, admin web dashboard.
 
-**Status: Phase 4: AI & capture.** Paste, share or scan text and get commitment suggestions you review before saving, plus a read-only assistant, on an iOS dev build against the local API. AI answers need `OPENAI_API_KEY` and `OPENAI_MODEL` in `services/backend/.env` (without them the app says AI is not set up); extraction quality is not measured yet. Run the worker with `npm run start:worker -w @commit/backend`. Sharing, reminders and evidence uploads come in Phase 5. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
+**Status: Phase 5: sharing & notifications.** Share a commitment by email or link, with view/comment/edit access; reminders before and after deadlines (time-zone and DST correct); an in-app inbox with push and email by preference; proof files (photo or PDF) scanned for malware before anyone can open them. AI answers need `OPENAI_API_KEY` and `OPENAI_MODEL`; real push needs APNs/FCM keys in `services/backend/.env` (without them the inbox and email still work). Run the worker with `npm run start:worker -w @commit/backend`: it handles AI capture, file scans and the one-minute reminder tick. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
 
 ## Local development
 
@@ -16,9 +16,9 @@ npm run db:migrate -w @commit/backend
 npm run build && npm start -w @commit/backend   # API on http://localhost:3000/api/v1
 ```
 
-Emails (verification, password reset) land in Mailpit: http://localhost:8025.
+Emails (verification, password reset, invitations, notifications) land in Mailpit: http://localhost:8025. Local S3 storage (SeaweedFS) and ClamAV start with the same compose file; ClamAV needs 1–2 minutes on first start to load its signatures.
 
-AI capture worker (needs `OPENAI_API_KEY` and `OPENAI_MODEL` in `services/backend/.env`):
+Worker (AI capture, file scans, reminders and notification delivery; AI needs `OPENAI_API_KEY` and `OPENAI_MODEL`):
 
 ```bash
 npm run start:worker -w @commit/backend

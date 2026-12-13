@@ -180,6 +180,10 @@ export const commitmentSchema = z.object({
   /** From my side: I am responsible ('mine'), someone owes me ('theirs'), or neither. */
   direction: z.enum(['mine', 'theirs', 'other']),
   source: z.enum(['manual', 'ai_text', 'ai_image', 'share', 'invite']),
+  /** What the signed-in user may do here; parties are written from the owner's side. */
+  access: z.enum(['owner', 'view', 'comment', 'edit']),
+  sharedBy: z.string().nullable(), // owner's name when the viewer is a member
+  shared: z.boolean(), // has members or pending invitations
   version: z.number().int(),
   archivedAt: z.iso.datetime().nullable(),
   completedAt: z.iso.datetime().nullable(),
@@ -235,6 +239,14 @@ export const EVENT_TYPES = [
   'comment_added',
   'dependency_added',
   'dependency_removed',
+  'invitation_sent',
+  'invitation_accepted',
+  'invitation_rejected',
+  'member_removed',
+  'member_left',
+  'evidence_added',
+  'evidence_rejected',
+  'evidence_removed',
 ] as const;
 export const eventSchema = z.object({
   id: uuid,

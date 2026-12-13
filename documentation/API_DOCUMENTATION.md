@@ -53,7 +53,7 @@ GET `/openapi.json` ✅ public; OpenAPI 3.1 built from the shared Zod schemas. A
 
 GET `/users/me` ✅ (id, email, emailVerified, displayName, locale, timezone, dateFormat, useCases, onboardingCompleted, createdAt); PATCH `/users/me` ✅ {displayName?, locale?, timezone?, dateFormat?, useCases?, onboardingCompleted?: true} — at least one field; preferences live here too (no separate `/users/me/preferences`); POST `/users/me/export` → 202 job, GET `/users/me/export/:jobId`, POST `/users/me/delete` {confirmation:"DELETE", password|reauthToken} → 202 (grace period, cancellable), DELETE `/users/me/delete` (cancel).
 
-### Commitments — ✅ implemented in Phase 3 (owner only; sharing is Phase 5)
+### Commitments — ✅ implemented in Phase 3 (shared access added in Phase 5)
 
 Every by-ID route answers `404 NOT_FOUND` for anything the caller does not own, including malformed IDs. The OpenAPI document at `/openapi.json` lists exact request and response schemas.
 
@@ -114,17 +114,38 @@ Saving: the app opens the normal create form filled with the suggestion; the use
 
 Not built (planned): server-side image fallback for Plus+, `/ai/summary`, rejecting suggestions on the server, duplicate detection, assistant citations.
 
-### Sharing
+### Sharing — ✅ implemented in Phase 5
 
-POST `/invitations` {commitmentId, contactId|email, permissions} → 201 (link sent by email/push; link carries the token); GET `/invitations/:token/preview` (auth required — shows only proposed commitment to the logged-in invitee); POST `/invitations/:token/accept|reject|suggest-changes`; DELETE `/invitations/:id` (revoke); GET `/shared-commitments`.
+Owner only unless noted. Access levels: `view` < `comment` (confirm, dispute, comment, add proof) < `edit` (start, wait, resume, complete, reopen, edit fields). Parties, category, cancel, archive, delete, dependencies and sharing stay with the owner (403 `OWNER_ONLY`/`FORBIDDEN`); anyone else gets 404. Commitment responses carry `access`, `sharedBy`, `shared`.
+
+- GET `/commitments/{id}/sharing` → `{members, invitations}` (pending only).
+- POST `/commitments/{id}/invitations` {access = comment, contactId?, email?} → 201 with `link` (returned once; the token is stored only as a hash). Emails the link when an address is known. A draft becomes `awaiting_confirmation`. Free: 5 active shared commitments → 403 `PLAN_LIMIT_SHARED`. Rate limit 20/hour.
+- DELETE `/commitments/{id}/invitations/{invitationId}` → 204 (revoke).
+- DELETE `/commitments/{id}/members/{userId}` → 204 (owner removes, or a member leaves).
+- GET `/shared-commitments` → `{items}` shared with me.
+- GET `/invitations/{token}` (signed in) → preview from the invitee's side; `commitmentId` only once they accepted.
+- POST `/invitations/{token}/accept` → `{commitmentId}`; confirms a pending agreement, notifies the owner. 409 `OWN_INVITATION`/`ALREADY_MEMBER`, 410 `INVITATION_CLOSED` (used, revoked, rejected, expired).
+- POST `/invitations/{token}/reject` → 204.
+
+### Evidence — ✅ implemented in Phase 5
+
+1. POST `/commitments/{id}/evidence` {fileName, mimeType: image/jpeg|png|heic or application/pdf, sizeBytes ≤ 10 MB} (comment access) → 201 with `uploadUrl` (PUT, 15 minutes, send the same `Content-Type`). Owner storage limit → 403 `PLAN_LIMIT_STORAGE`. 503 `EVIDENCE_UNAVAILABLE` without storage/ClamAV.
+2. PUT the bytes to `uploadUrl`.
+3. POST `/commitments/{id}/evidence/{evidenceId}/complete` → status `scanning`; the worker checks ClamAV, size and real type → `clean` or `rejected` (file deleted, uploader notified).
+
+GET `/commitments/{id}/evidence` (view) → `{items}`; GET `.../{evidenceId}/url` → 5-minute download link, clean files only (409 `EVIDENCE_NOT_READY`); DELETE `.../{evidenceId}` (owner or uploader).
 
 ### Timeline — ✅ implemented in Phase 3
 
 GET `/timeline?contactId&type&from&to&limit&cursor` → events on my commitments, newest first, keyset cursor. Grouping by day happens in the app; `granularity` and `q` are not built.
 
-### Notifications
+### Notifications — ✅ implemented in Phase 5 (real push delivery unverified: no keys)
 
-POST/DELETE `/devices` {platform, pushToken}; GET/PUT `/notifications/preferences`; GET `/notifications` (in-app inbox).
+- PUT `/devices` {platform: ios|android, pushToken (native APNs/FCM token), appVersion?} → 204; a token moves to the latest account. DELETE `/devices` {pushToken} → 204.
+- GET `/notifications?cursor` → `{items, unread, nextCursor}`; POST `/notifications/read` (all) and `/notifications/{id}/read` → 204.
+- GET / PATCH `/notifications/preferences` {reminders, changes, push, email}.
+
+Reminders: heads-up at 09:00 local on the due date (1 h before a timed deadline) and overdue at 09:00 local the next day (at the deadline for timed), for the owner and members. The worker's one-minute tick turns due reminders into inbox rows and sends push/email by preference. Push payload: `{aps: {alert: {title, body}}, commitmentId}`.
 
 ### Subscriptions
 

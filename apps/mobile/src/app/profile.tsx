@@ -2,6 +2,7 @@ import type { Me } from '@commit/core';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Switch, View } from 'react-native';
 import {
   type DateFormat,
   DateFormatPicker,
@@ -9,8 +10,9 @@ import {
   type UseCase,
   UseCasePicker,
 } from '../prefs';
-import { useMe, useUpdateMe } from '../queries';
+import { useMe, useNotificationPrefs, useUpdateMe, useUpdateNotificationPrefs } from '../queries';
 import { signOut } from '../session';
+import { colors, space } from '../theme';
 import { Button, ErrorMessage, Field, Notice, Screen, T } from '../ui';
 
 export default function Profile() {
@@ -51,6 +53,7 @@ function ProfileForm({ me }: { me: Me }) {
           update.mutate({ displayName: displayName.trim(), timezone, dateFormat, useCases })
         }
       />
+      <NotificationSettings />
       <ErrorMessage error={logout.error} />
       <Button
         label={t('profile.signOut')}
@@ -59,5 +62,30 @@ function ProfileForm({ me }: { me: Me }) {
         onPress={() => logout.mutate()}
       />
     </Screen>
+  );
+}
+
+function NotificationSettings() {
+  const { t } = useTranslation();
+  const prefs = useNotificationPrefs();
+  const update = useUpdateNotificationPrefs();
+  if (!prefs.data) return <ErrorMessage error={prefs.error} />;
+  const p = update.isPending ? { ...prefs.data, ...update.variables } : prefs.data;
+  return (
+    <View style={{ gap: space.sm }}>
+      <T variant="label">{t('profile.notifications.title')}</T>
+      {(['reminders', 'changes', 'push', 'email'] as const).map((k) => (
+        <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <T style={{ flex: 1 }}>{t(`profile.notifications.${k}`)}</T>
+          <Switch
+            accessibilityLabel={t(`profile.notifications.${k}`)}
+            value={p[k]}
+            onValueChange={(v) => update.mutate({ [k]: v })}
+            trackColor={{ true: colors.accent }}
+          />
+        </View>
+      ))}
+      <ErrorMessage error={update.error} />
+    </View>
   );
 }
