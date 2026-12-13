@@ -1,0 +1,25 @@
+# Local development only. Not for staging/production.
+name: commit-local
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: commit
+      POSTGRES_PASSWORD: commit
+      POSTGRES_DB: commit
+    ports: ['127.0.0.1:54329:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'commit']
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ['127.0.0.1:63799:6379']
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+volumes:
+  pgdata:

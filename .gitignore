@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+services/backend/src/generated/
+.DS_Store
+graphify-out/cache/

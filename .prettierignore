@@ -1,0 +1,6 @@
+dist
+coverage
+services/backend/src/generated
+services/backend/prisma/migrations
+package-lock.json
+graphify-out

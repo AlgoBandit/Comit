@@ -1,0 +1,56 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { createTransport, type Transporter } from 'nodemailer';
+import { CONFIG, type Config } from '../config.js';
+
+/** SMTP works with Mailpit locally and with SES/Postmark SMTP in production. */
+@Injectable()
+export class MailService {
+  private readonly transport: Transporter;
+  private readonly logger = new Logger(MailService.name);
+
+  constructor(@Inject(CONFIG) private readonly config: Config) {
+    this.transport = createTransport(config.SMTP_URL);
+  }
+
+  private link(path: string, token: string) {
+    return `${this.config.APP_LINK_BASE_URL}${path}?token=${encodeURIComponent(token)}`;
+  }
+
+  /**
+   * Sent without awaiting, so registered and unknown emails take the same time to answer
+   * (no account enumeration). Failures are logged; the user can request a resend.
+   * shortcut: no retry; move to the BullMQ worker with retries when the worker exists (Phase 5).
+   */
+  private send(to: string, subject: string, text: string, kind: string) {
+    this.transport
+      .sendMail({ from: this.config.EMAIL_FROM, to, subject, text })
+      .catch((err: unknown) => this.logger.error({ err, kind }, 'Email delivery failed'));
+  }
+
+  sendVerification(to: string, token: string) {
+    this.send(
+      to,
+      'Verify your COMMIT email',
+      `Confirm your email address to finish creating your COMMIT account:\n\n${this.link('verify-email', token)}\n\nThis link expires in 24 hours. If you did not sign up, ignore this email.`,
+      'verify_email',
+    );
+  }
+
+  sendAlreadyRegistered(to: string) {
+    this.send(
+      to,
+      'COMMIT sign-up attempt',
+      'Someone tried to create a COMMIT account with this email address, but you already have one. If this was you, sign in or reset your password. If not, you can ignore this email.',
+      'already_registered',
+    );
+  }
+
+  sendPasswordReset(to: string, token: string) {
+    this.send(
+      to,
+      'Reset your COMMIT password',
+      `Use this link to choose a new password:\n\n${this.link('reset-password', token)}\n\nThis link expires in 1 hour and signs you out on all devices. If you did not ask for this, ignore this email.`,
+      'password_reset',
+    );
+  }
+}

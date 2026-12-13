@@ -1,0 +1,33 @@
+# COMMIT — Never lose a promise.
+
+Personal commitment management: capture, track and fulfil promises between you and other people. iOS + Android (Expo/React Native), NestJS + PostgreSQL backend, AI-assisted capture, admin web dashboard.
+
+**Status: Phase 1: backend foundation and email/password auth.** No mobile app yet. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
+
+## Local development
+
+Needs Node 22.12+ and Docker.
+
+```bash
+npm ci
+docker compose -f infrastructure/local/docker-compose.yml up -d --wait
+cp services/backend/.env.example services/backend/.env
+npm run db:migrate -w @commit/backend
+npm run build && npm start -w @commit/backend   # API on http://localhost:3000/api/v1
+```
+
+Emails (verification, password reset) land in Mailpit: http://localhost:8025.
+
+Checks (same as CI): `npm run format:check && npm run lint && npm run typecheck && npm test`. Tests need the Docker services running; they use the `commit_test` database and Redis db 1.
+
+## Documentation
+
+- [Architecture](documentation/ARCHITECTURE.md)
+- [Database design](documentation/DATABASE_SCHEMA.md)
+- [API design](documentation/API_DOCUMENTATION.md)
+- [Plans & entitlements](documentation/ENTITLEMENT_MATRIX.md)
+- [Threat model](documentation/THREAT_MODEL.md)
+- [Environment & external requirements](documentation/ENVIRONMENT_VARIABLES.md)
+- [Implementation status & roadmap](documentation/IMPLEMENTATION_STATUS.md)
+
+Other documents required by the brief (privacy, retention, deployment, testing strategy, guides, release checklist) are written in the phase that implements what they describe, so they document real behaviour.
