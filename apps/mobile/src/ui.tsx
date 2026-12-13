@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { HeaderShownContext } from 'expo-router/react-navigation';
+import { type ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -16,6 +17,7 @@ import { ApiError } from './api-client';
 import { colors, minTouch, radius, space, type } from './theme';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  const underHeader = useContext(HeaderShownContext); // the header already covers the top inset
   const body = scroll ? (
     <ScrollView
       contentContainerStyle={styles.content}
@@ -29,7 +31,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
     <View style={[styles.content, { flex: 1 }]}>{children}</View>
   );
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.screen} edges={underHeader ? ['bottom'] : ['top', 'bottom']}>
       {body}
     </SafeAreaView>
   );
@@ -106,6 +108,7 @@ export function Button({
 export function Field({
   label,
   error,
+  style,
   ...input
 }: TextInputProps & { label: string; error?: string }) {
   return (
@@ -114,8 +117,8 @@ export function Field({
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.textMuted}
-        style={[styles.input, error ? { borderColor: colors.error } : null]}
         {...input}
+        style={[styles.input, error ? { borderColor: colors.error } : null, style]}
       />
       {error ? (
         <T variant="caption" style={{ color: colors.error }}>

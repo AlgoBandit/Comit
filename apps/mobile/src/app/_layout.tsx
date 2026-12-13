@@ -9,6 +9,13 @@ import { queryClient, restoreSession, useSession } from '../session';
 import { colors } from '../theme';
 import { Button, ErrorMessage, Loading, Screen } from '../ui';
 
+const header = {
+  headerShown: true,
+  headerStyle: { backgroundColor: colors.background },
+  headerTintColor: colors.text,
+  headerBackButtonDisplayMode: 'minimal', // otherwise iOS shows the group name "(tabs)"
+} as const;
+
 export default function RootLayout() {
   useEffect(() => {
     void restoreSession();
@@ -54,16 +61,15 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn && onboarded}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile" options={{ ...header, title: t('profile.title') }} />
+        <Stack.Screen name="commitment/new" options={{ ...header, title: t('form.newTitle') }} />
+        <Stack.Screen name="commitment/[id]/index" options={{ ...header, title: '' }} />
         <Stack.Screen
-          name="profile"
-          options={{
-            headerShown: true,
-            title: t('profile.title'),
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerBackButtonDisplayMode: 'minimal', // otherwise iOS shows the group name "(tabs)"
-          }}
+          name="commitment/[id]/edit"
+          options={{ ...header, title: t('form.editTitle') }}
         />
+        <Stack.Screen name="contact/new" options={{ ...header, title: t('people.newTitle') }} />
+        <Stack.Screen name="contact/[id]" options={{ ...header, title: '' }} />
       </Stack.Protected>
     </Stack>
   );

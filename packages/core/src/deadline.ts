@@ -61,3 +61,43 @@ export function formatDateOnly(ymd: string, format: 'DMY' | 'MDY' | 'YMD'): stri
   if (format === 'YMD') return `${y}-${m}-${d}`;
   return format === 'DMY' ? `${d}/${m}/${y}` : `${m}/${d}/${y}`;
 }
+
+/** Offset of a zone from UTC at an instant, in ms (Berlin in winter → +3_600_000). */
+function zoneOffset(instant: number, tz: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).formatToParts(instant);
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return (
+    Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) -
+    (instant - (instant % 1000))
+  );
+}
+
+/** First instant of a local calendar day in a zone (handles DST, including days starting at 01:00). */
+export function startOfLocalDay(ymd: string, tz: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number) as [number, number, number];
+  const wall = Date.UTC(y, m - 1, d);
+  // The two offsets around any clock change give the two candidates; the earliest one on that day wins
+  // (where midnight is skipped, that is the moment the clocks jump, e.g. 01:00).
+  const first = wall - zoneOffset(wall, tz);
+  const second = wall - zoneOffset(first, tz);
+  const onDay = [first, second].filter((t) => localDate(new Date(t), tz) === ymd);
+  return new Date(onDay.length ? Math.min(...onDay) : second);
+}
+
+/** The instant a deadline passes: the datetime itself, or the end of the local day for date-only. */
+export function dueInstant(deadline: Deadline): Date | null {
+  if (deadline.kind === 'none') return null;
+  if (deadline.kind === 'datetime') return deadline.at;
+  const [y, m, d] = deadline.date.split('-').map(Number) as [number, number, number];
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return startOfLocalDay(next, deadline.tz);
+}

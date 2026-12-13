@@ -53,41 +53,43 @@ GET `/openapi.json` ✅ public; OpenAPI 3.1 built from the shared Zod schemas. A
 
 GET `/users/me` ✅ (id, email, emailVerified, displayName, locale, timezone, dateFormat, useCases, onboardingCompleted, createdAt); PATCH `/users/me` ✅ {displayName?, locale?, timezone?, dateFormat?, useCases?, onboardingCompleted?: true} — at least one field; preferences live here too (no separate `/users/me/preferences`); POST `/users/me/export` → 202 job, GET `/users/me/export/:jobId`, POST `/users/me/delete` {confirmation:"DELETE", password|reauthToken} → 202 (grace period, cancellable), DELETE `/users/me/delete` (cancel).
 
-### Commitments
+### Commitments — ✅ implemented in Phase 3 (owner only; sharing is Phase 5)
 
-| Method & path                                    | Notes                                                                                                                                                                        |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET /commitments                                 | filters: `agreementState, fulfillmentState, deadline=(overdue                                                                                                                | due_today | upcoming | none), categoryId, contactId, role=(mine | theirs), archived, q, from, to, sort=(deadline | created | updated)`; returns owned + shared-with-me |
-| POST /commitments                                | `CommitmentCreate` (below) → 201; checks active-commitment limit                                                                                                             |
-| GET /commitments/:id                             | full record + participants + `deadlineCondition` (computed) + `myPermissions`                                                                                                |
-| PATCH /commitments/:id                           | {version, title?, description?, categoryId?, priority?, deadline?, amount?, conditions?} → writes events                                                                     |
-| POST /commitments/:id/transitions                | {action: `start                                                                                                                                                              | wait      | resume   | complete                                 | request_confirmation                           | confirm | dispute                                   | cancel | archive | restore`, note?} → 200 or 422 `INVALID_TRANSITION`. (The brief's `/complete`, `/dispute`, `/cancel` are aliases routed here.) |
-| DELETE /commitments/:id                          | owner only; hard delete for unshared, leave-share for shared                                                                                                                 |
-| GET /commitments/:id/events                      | paginated history                                                                                                                                                            |
-| POST/DELETE /commitments/:id/participants[/:pid] | responsible/beneficiary changes                                                                                                                                              |
-| GET/POST /commitments/:id/evidence               | POST → {filename, mimeType, sizeBytes} → presigned PUT URL + evidenceId; POST /evidence/:eid/complete verifies size/MIME/magic bytes; GET /evidence/:eid/url → 5-min GET URL |
-| GET/POST/DELETE /commitments/:id/dependencies    | rejects cycles (`409 DEPENDENCY_CYCLE`)                                                                                                                                      |
-| GET/POST /commitments/:id/comments               |                                                                                                                                                                              |
-| GET/POST/PUT /commitments/:id/reminders          |                                                                                                                                                                              |
+Every by-ID route answers `404 NOT_FOUND` for anything the caller does not own, including malformed IDs. The OpenAPI document at `/openapi.json` lists exact request and response schemas.
 
-`CommitmentCreate`:
+| Method & path                                     | Notes                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET /commitments                                  | query: `status=(active\|completed\|cancelled\|archived\|all)` (default active), `deadline=(overdue\|due_today\|upcoming\|none)` (overdue/today/upcoming imply active), `categoryId`, `contactId`, `direction=(mine\|theirs)`, `q` (title, details, person name; case-insensitive), `sort=(deadline\|created\|updated)`, `limit` ≤ 100, `cursor` |
+| POST /commitments                                 | needs `Idempotency-Key` (8–100 URL-safe chars): a retry returns the first result for 24 h; other data with the same key → 422 `IDEMPOTENCY_KEY_REUSED`. Starts `confirmed` (or `draft` with `agreed:false`) + `not_started`. Over the active limit → 403 `PLAN_LIMIT_ACTIVE_COMMITMENTS`                                                        |
+| GET /commitments/:id                              | record + `deadlineCondition` + `direction` + `dependsOn` + `blocks`                                                                                                                                                                                                                                                                             |
+| PATCH /commitments/:id                            | `{version, …fields}`; stale version → 409 `VERSION_CONFLICT`; cancelled → 422 `COMMITMENT_FROZEN`. Sending `responsible`/`beneficiaries` replaces that list. Only real changes are recorded                                                                                                                                                     |
+| POST /commitments/:id/transitions                 | `{action, version, note?}`; action is a lifecycle action or `archive`/`restore`. Archive only when completed or cancelled; an archived one must be restored before other actions. Not allowed → 422 `INVALID_TRANSITION`                                                                                                                        |
+| DELETE /commitments/:id                           | hard delete with its history (nothing is shared yet)                                                                                                                                                                                                                                                                                            |
+| GET /commitments/:id/events                       | newest first, keyset cursor                                                                                                                                                                                                                                                                                                                     |
+| GET/POST /commitments/:id/comments                | oldest first; shortcut: no paging (max 500 returned)                                                                                                                                                                                                                                                                                            |
+| POST /commitments/:id/dependencies                | `{dependsOnId}`; cycle → 409 `DEPENDENCY_CYCLE`, duplicate → 409 `DEPENDENCY_EXISTS`. Listed in the detail, so there is no separate GET                                                                                                                                                                                                         |
+| DELETE /commitments/:id/dependencies/:dependsOnId | returns the updated detail                                                                                                                                                                                                                                                                                                                      |
+| GET /dashboard                                    | counts (active, overdue, dueToday, upcoming, waiting, draft, disputed), the overdue/today/upcoming lists (10 each), money owed to me and by me per currency                                                                                                                                                                                     |
+| GET /categories                                   | the 11 system categories (custom ones are a Plus feature, Phase 6)                                                                                                                                                                                                                                                                              |
+
+Not built yet: evidence uploads (Phase 5, with malware scanning), reminders (Phase 5), participants beyond self and own contacts (Phase 5), `source`/`captureJobId` (Phase 4).
+
+`CommitmentCreate` (Zod schema `createCommitmentSchema` in `@commit/core`):
 
 ```ts
 {
-  title: string(1..200), description?: string(..10000),
-  categoryId: uuid, priority: 'low'|'normal'|'high'|'urgent',
-  responsible: PartyRef[], beneficiaries: PartyRef[],   // PartyRef = {self:true} | {contactId}
-  deadline: {kind:'none'} | {kind:'date', date:'YYYY-MM-DD', tz} | {kind:'datetime', at: ISO8601, tz},
-  amount?: { minor: integer>=0, currency: ISO4217 },
-  conditions?: string(..2000), dependsOn?: uuid[],
-  source: 'manual'|'ai_text'|'ai_image'|'share', captureJobId?: uuid,
-  reminders?: {kind, offsetMinutes}[]
+  title: string(1..200), description?: string(..10000) | null,
+  categoryId: uuid, priority?: 'low'|'normal'|'high'|'urgent',        // default normal
+  responsible: PartyRef[1..10], beneficiaries?: PartyRef[..10],       // PartyRef = {self:true} | {contactId}; each party once
+  deadline?: {kind:'none'} | {kind:'date', date:'YYYY-MM-DD', tz} | {kind:'datetime', at: ISO8601 with offset, tz},
+  amount?: { minor: integer>=0, currency: ISO4217 } | null,
+  conditions?: string(..2000) | null, dependsOn?: uuid[..20], agreed?: boolean  // default true
 }
 ```
 
-### People
+### People — ✅ implemented in Phase 3
 
-GET/POST `/contacts`, GET/PATCH/DELETE `/contacts/:id`, GET `/contacts/:id/commitments?direction=(they_owe|i_owe|all)`.
+GET `/contacts?q`, POST `/contacts`, GET/PATCH/DELETE `/contacts/:id` (delete is soft: past commitments keep the name), GET `/contacts/:id/commitments` (same query as GET /commitments). Each contact carries `activeTheyOwe` and `activeIOwe`.
 
 ### Capture & AI
 
@@ -118,9 +120,9 @@ GET/POST `/contacts`, GET/PATCH/DELETE `/contacts/:id`, GET `/contacts/:id/commi
 
 POST `/invitations` {commitmentId, contactId|email, permissions} → 201 (link sent by email/push; link carries the token); GET `/invitations/:token/preview` (auth required — shows only proposed commitment to the logged-in invitee); POST `/invitations/:token/accept|reject|suggest-changes`; DELETE `/invitations/:id` (revoke); GET `/shared-commitments`.
 
-### Timeline
+### Timeline — ✅ implemented in Phase 3
 
-GET `/timeline?from&to&granularity=(day|week|month)&type&contactId&q` → events the user may see, cursor-paginated.
+GET `/timeline?contactId&type&from&to&limit&cursor` → events on my commitments, newest first, keyset cursor. Grouping by day happens in the app; `granularity` and `q` are not built.
 
 ### Notifications
 

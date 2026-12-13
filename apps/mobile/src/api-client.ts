@@ -25,6 +25,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   auth?: boolean;
+  headers?: Record<string, string>;
 }
 
 export function createApiClient(
@@ -35,7 +36,7 @@ export function createApiClient(
   let refreshing: Promise<boolean> | null = null;
 
   async function send(path: string, opts: RequestOptions, accessToken?: string): Promise<Response> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     try {

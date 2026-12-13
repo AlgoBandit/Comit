@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyTransition,
+  createCommitmentSchema,
+  currencyDigits,
+  dueInstant,
+  localDate,
+  startOfLocalDay,
   deadlineCondition,
   isActive,
   isValidCurrency,
@@ -136,5 +141,92 @@ describe('display helpers', () => {
     expect(formatDateOnly('2026-12-31', 'DMY')).toBe('31/12/2026');
     expect(formatDateOnly('2026-12-31', 'MDY')).toBe('12/31/2026');
     expect(formatDateOnly('2026-12-31', 'YMD')).toBe('2026-12-31');
+  });
+});
+
+describe('due instant (when a deadline passes)', () => {
+  it('ends a date-only deadline at the next local midnight, across DST changes', () => {
+    // Berlin: winter +01:00, summer +02:00; clocks jump on 2026-03-29 at 02:00.
+    expect(
+      dueInstant({ kind: 'date', date: '2026-03-28', tz: 'Europe/Berlin' })?.toISOString(),
+    ).toBe('2026-03-28T23:00:00.000Z');
+    expect(
+      dueInstant({ kind: 'date', date: '2026-03-29', tz: 'Europe/Berlin' })?.toISOString(),
+    ).toBe('2026-03-29T22:00:00.000Z');
+    expect(
+      dueInstant({ kind: 'date', date: '2026-12-31', tz: 'America/New_York' })?.toISOString(),
+    ).toBe('2027-01-01T05:00:00.000Z');
+    expect(dueInstant({ kind: 'date', date: '2026-06-15', tz: 'UTC' })?.toISOString()).toBe(
+      '2026-06-16T00:00:00.000Z',
+    );
+  });
+
+  it('starts a day at 01:00 where local midnight does not exist', () => {
+    // Santiago springs forward at 00:00 → 01:00 on 2026-09-06 (UTC-4 → UTC-3).
+    const start = startOfLocalDay('2026-09-06', 'America/Santiago');
+    expect(start.toISOString()).toBe('2026-09-06T04:00:00.000Z');
+    expect(localDate(start, 'America/Santiago')).toBe('2026-09-06');
+    expect(localDate(new Date(start.getTime() - 1), 'America/Santiago')).toBe('2026-09-05');
+  });
+
+  it('returns a true day boundary for every day of 2026 in zones with clock changes', () => {
+    const zones = [
+      'Europe/Berlin',
+      'America/Santiago',
+      'Australia/Lord_Howe',
+      'America/Havana',
+      'Asia/Tehran',
+    ];
+    for (const zone of zones) {
+      for (let day = 0; day < 365; day++) {
+        const ymd = new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10);
+        const start = startOfLocalDay(ymd, zone);
+        expect(localDate(start, zone), `${zone} ${ymd}`).toBe(ymd);
+        expect(localDate(new Date(start.getTime() - 1), zone), `${zone} ${ymd}`).not.toBe(ymd);
+      }
+    }
+  });
+
+  it('agrees with deadlineCondition: overdue exactly when now passes the due instant', () => {
+    const d = { kind: 'date' as const, date: '2026-03-28', tz: 'Europe/Berlin' };
+    const due = dueInstant(d)!.getTime();
+    expect(deadlineCondition(d, new Date(due - 1), 'UTC')).not.toBe('overdue');
+    expect(deadlineCondition(d, new Date(due), 'UTC')).toBe('overdue');
+    expect(dueInstant({ kind: 'none' })).toBeNull();
+  });
+});
+
+describe('commitment input rules', () => {
+  const base = {
+    title: 'Return the drill',
+    categoryId: '0190a000-0000-7000-8000-000000000001',
+    responsible: [{ self: true }],
+  };
+  it('applies defaults and accepts a valid deadline and amount', () => {
+    const v = createCommitmentSchema.parse({
+      ...base,
+      deadline: { kind: 'date', date: '2026-12-31', tz: 'Europe/Berlin' },
+      amount: { minor: 5000, currency: 'EUR' },
+    });
+    expect(v).toMatchObject({ priority: 'normal', beneficiaries: [], agreed: true, dependsOn: [] });
+  });
+  it('rejects impossible dates, unknown zones and currencies, and duplicate parties', () => {
+    const bad = [
+      { deadline: { kind: 'date', date: '2026-02-30', tz: 'UTC' } },
+      { deadline: { kind: 'date', date: '2026-02-01', tz: 'Mars/Base' } },
+      { amount: { minor: 1, currency: 'XYZ' } },
+      { amount: { minor: 1.5, currency: 'EUR' } },
+      { beneficiaries: [{ self: true }] },
+      { responsible: [] },
+      { title: '   ' },
+      { reminders: [] },
+    ];
+    for (const extra of bad)
+      expect(createCommitmentSchema.safeParse({ ...base, ...extra }).success).toBe(false);
+  });
+  it('knows each currency’s minor units', () => {
+    expect([currencyDigits('EUR'), currencyDigits('JPY'), currencyDigits('KWD')]).toEqual([
+      2, 0, 3,
+    ]);
   });
 });

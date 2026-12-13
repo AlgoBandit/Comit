@@ -1,92 +1,17 @@
-import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
-import { Test } from '@nestjs/testing';
-import type { NestExpressApplication } from '@nestjs/platform-express';
+import {
+  api,
+  http,
+  inbox,
+  newEmail,
+  PASSWORD,
+  prisma,
+  registeredAndVerified,
+  tokenIn,
+  useApp,
+} from './harness.js';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { AppModule, configureApp } from '../src/app.module.js';
-import { loadConfig } from '../src/config.js';
-import { PrismaService, RedisService } from '../src/infra.js';
-import { testEnv } from './env.js';
 
-// Real Postgres, Redis and SMTP (Mailpit) from infrastructure/local/docker-compose.yml. Nothing is mocked.
-let app: NestExpressApplication;
-let http: App;
-let prisma: PrismaService;
-let redis: RedisService;
-const PASSWORD = 'correct horse battery';
-
-beforeAll(async () => {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule.forRoot(loadConfig())],
-  }).compile();
-  app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
-  configureApp(app, 1);
-  await app.init();
-  http = app.getHttpServer();
-  prisma = app.get(PrismaService);
-  redis = app.get(RedisService);
-  await prisma.$executeRawUnsafe('TRUNCATE users, audit_logs CASCADE');
-});
-afterAll(() => app?.close());
-beforeEach(() => redis.flushdb());
-
-const api = (ip = '10.0.0.1') => ({
-  post: (path: string, body?: object, token?: string) => {
-    const r = request(http).post(`/api/v1${path}`).set('X-Forwarded-For', ip);
-    if (token) r.set('Authorization', `Bearer ${token}`);
-    return body ? r.send(body) : r;
-  },
-  get: (path: string, token?: string) => {
-    const r = request(http).get(`/api/v1${path}`).set('X-Forwarded-For', ip);
-    return token ? r.set('Authorization', `Bearer ${token}`) : r;
-  },
-  del: (path: string, token: string) =>
-    request(http)
-      .delete(`/api/v1${path}`)
-      .set('X-Forwarded-For', ip)
-      .set('Authorization', `Bearer ${token}`),
-});
-
-const newEmail = () => `user-${randomUUID()}@example.test`;
-
-interface MailSummary {
-  ID: string;
-  Subject: string;
-}
-/** Polls Mailpit for mail sent to `to`; returns them newest first. */
-async function inbox(to: string, minCount = 1): Promise<{ subject: string; text: string }[]> {
-  for (let i = 0; i < 50; i++) {
-    const res = await fetch(
-      `${testEnv.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
-    );
-    const { messages } = (await res.json()) as { messages: MailSummary[] };
-    if (messages.length >= minCount) {
-      return Promise.all(
-        messages.map(async (m) => {
-          const full = (await (
-            await fetch(`${testEnv.MAILPIT_URL}/api/v1/message/${m.ID}`)
-          ).json()) as { Text: string };
-          return { subject: m.Subject, text: full.Text };
-        }),
-      );
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error(`No email for ${to}`);
-}
-const tokenIn = (text: string) => /token=([A-Za-z0-9_-]+)/.exec(text)?.[1] ?? '';
-
-async function registeredAndVerified(email = newEmail()) {
-  await api()
-    .post('/auth/register', { email, password: PASSWORD, displayName: 'Test User' })
-    .expect(202);
-  const [mail] = await inbox(email);
-  const res = await api()
-    .post('/auth/verify', { token: tokenIn(mail!.text) })
-    .expect(200);
-  return { email, tokens: res.body as { accessToken: string; refreshToken: string } };
-}
+useApp();
 
 describe('registration and verification', () => {
   it('registers, verifies by emailed link, and reaches a protected route', async () => {

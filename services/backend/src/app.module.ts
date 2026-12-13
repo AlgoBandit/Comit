@@ -1,3 +1,6 @@
+import { CommitmentsController, OverviewController } from './commitments/commitments.controller.js';
+import { CommitmentsService } from './commitments/commitments.service.js';
+import { ContactsController } from './commitments/contacts.controller.js';
 import { randomUUID } from 'node:crypto';
 import {
   Controller,
@@ -73,13 +76,22 @@ export class AppModule {
           },
         }),
       ],
-      controllers: [AuthController, UsersController, HealthController, OpenApiController],
+      controllers: [
+        AuthController,
+        UsersController,
+        CommitmentsController,
+        OverviewController,
+        ContactsController,
+        HealthController,
+        OpenApiController,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         PrismaService,
         RedisService,
         MailService,
         AuthService,
+        CommitmentsService,
         { provide: APP_GUARD, useClass: RateLimitGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
