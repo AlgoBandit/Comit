@@ -1,6 +1,6 @@
-# COMMIT — Threat model (Phase 0, design-level)
+# COMMIT — Threat model
 
-Baselines: OWASP ASVS 4/5 L2 (API, admin), MASVS L1 + selected L2 (mobile), OWASP API Top 10. This is a **design** threat model; no code exists, so nothing has been tested. Review again in Phase 8 against the real implementation.
+Baselines: OWASP ASVS 4/5 L2 (API, admin), MASVS L1 + selected L2 (mobile), OWASP API Top 10. Written in Phase 0 as a design; **reviewed against the code in Phase 8 (2026-12-13)**: see “Phase 8 review” and the findings register below. The table below is the original design and is kept as written.
 
 ## Assets
 
@@ -44,8 +44,52 @@ Device ↔ API · Share extension ↔ app · API ↔ Postgres/Redis/S3 · Worker
 | T24 | Supply chain                                                                                   | build          | Lockfile, `npm ci`, `npm audit`/OSV scan, Dependabot, pinned GitHub Actions by SHA, SBOM at release                                                                                                                   | CI                                                                 |
 | T25 | Lost device                                                                                    | mobile         | Remote session revoke; optional app lock (biometric) **[later]**                                                                                                                                                      | Test                                                               |
 
+## Phase 8 review against the code (2026-12-13)
+
+Method: read every controller and service for each threat, ran the full test suite (all workspaces green), mutation checks on the new security code, `npm audit`, gitleaks over git history and the working folder, and manual checks in the iOS simulator and the admin console. No external penetration test has been done.
+
+| #       | Status in code                                                                                                                                                                                                     |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| T1      | ✅ Every by-ID lookup checks access first and answers 404; IDOR suites (Phases 3, 5, 8) incl. data export download by another user                                                                                 |
+| T2      | N/A: workspaces are not built                                                                                                                                                                                      |
+| T3      | ✅ argon2id, per-IP + per-account rate limits, lockout after failures. Breached-password check not built (was optional)                                                                                            |
+| T4      | ✅ Same response for known and unknown emails on register/resend/reset. Response timing not measured                                                                                                               |
+| T5      | ✅ Tokens in SecureStore (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`), rotation + reuse detection, remote session revoke                                                                                                     |
+| T6      | N/A: Apple/Google sign-in is not built yet. Must be reviewed when it is                                                                                                                                            |
+| T7–T9   | ✅ Extraction has no tools; tool handlers take the user from the session; output rendered as plain text; AI isolation and XSS tests. Real-model eval still pending an OpenAI key                                   |
+| T10     | ✅ Per-user AI limits with atomic reservation (tests). A global daily spend alarm is **not built**: set a spending limit in the OpenAI account (Phase 9)                                                           |
+| T11     | ✅ Webhook secret compared in constant time, plan re-read from RevenueCat, idempotent events, plan read from the database only                                                                                     |
+| T12–T13 | ✅ Type allowlist + magic bytes, size caps, ClamAV scan before `clean`, private bucket, 5-minute presigned links                                                                                                   |
+| T14     | ✅ Hashed 256-bit tokens, single use, expiry. Phase 8 fixed tokens leaking into request logs (F1)                                                                                                                  |
+| T15     | ✅ Invitation deep links accept only a strict token pattern; shared content is always shown for review                                                                                                             |
+| T16–T17 | ✅ Separate admin store, TOTP, roles, CSRF token + SameSite=Strict cookie, CSP, append-only admin audit log, optional IP allowlist. Admins cannot read commitment contents at all (no break-glass path exists)     |
+| T18     | ✅ No feature fetches a user-supplied URL; outbound calls go to fixed hosts (RevenueCat, Google OAuth, push)                                                                                                       |
+| T19     | ✅ Credential paths redacted; request logs keep method + path only (query strings and invitation tokens removed, F1). Sentry/PostHog not integrated                                                                |
+| T20     | ✅ gitleaks: git history clean; `.env` is git-ignored. Scanner now pinned by digest (F6)                                                                                                                           |
+| T21     | 🟨 Append-only triggers exist, but the app connects with the same database role that owns the tables, so it could drop them (F8, open)                                                                             |
+| T22     | ✅ Reminder tests (Phase 5)                                                                                                                                                                                        |
+| T23     | 🟨 100 KB body limit, rate limits, page caps, queue concurrency. No load test yet (Phase 9)                                                                                                                        |
+| T24     | ✅ Lockfile + `npm ci`, `npm audit --audit-level=high` in CI (passes), actions pinned by SHA, Dependabot added (F7). 4 moderate advisories in Expo build tooling remain (F12). No SBOM yet                         |
+| T25     | 🟨 Remote session revoke works; app lock not built                                                                                                                                                                 |
+| T26 new | ✅ Account deletion and export: password required to delete, owner-only export download, export holds no secrets (no password hashes, tokens, push tokens, storage keys); tests fail when these checks are removed |
+
 ## Security findings register
 
-| ID  | Finding                   | Severity | Status | Owner |
-| --- | ------------------------- | -------- | ------ | ----- |
-| —   | None yet (no code exists) | —        | —      | —     |
+Severity: critical / high / medium / low. **No critical or high finding is open.**
+
+| ID  | Finding                                                                                                                                             | Severity | Status                                                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| F1  | Request logs stored full URLs: query strings and invitation tokens from `/invitations/<token>`                                                      | High     | Fixed: logs keep method + path with the token replaced; unit test; live log checked       |
+| F2  | Deleting any user who had accepted an invitation failed (CHECK constraint vs. `ON DELETE SET NULL`), so erasure was impossible for them             | High     | Fixed: migration `invitation_acceptor_deletable`; purge test covers it                    |
+| F3  | No way to delete an account or get a copy of one's data (GDPR Art. 17/20; App Store requires in-app deletion)                                       | High     | Fixed: deletion with 30-day grace, ZIP export, admin delete (tests + simulator + browser) |
+| F4  | No retention: ended sessions (with IPs), used email links, AI capture jobs with extracted text, notifications and security events were kept forever | Medium   | Fixed: daily sweep (`DATA_RETENTION.md`), test                                            |
+| F5  | Admin user page did not show when a pending deletion happens or who started it (found in the browser)                                               | Low      | Fixed + test                                                                              |
+| F6  | CI secret scanner used the unpinned `:latest` image                                                                                                 | Low      | Fixed: pinned to v8.30.1 by digest                                                        |
+| F7  | No automated dependency update PRs                                                                                                                  | Low      | Fixed: `.github/dependabot.yml` (npm + actions, weekly)                                   |
+| F8  | One database role for migrations and the app: a SQL injection or compromised app could drop the append-only triggers                                | Medium   | Open → Phase 9 deployment: separate migration role; app role without DDL / TRUNCATE       |
+| F9  | Prisma validation errors may contain input values and are logged on 500s                                                                            | Low      | Open: inputs are Zod-validated first, so this needs a bug to happen                       |
+| F10 | RevenueCat app user ID is the user's UUID: anyone with the public SDK key and a user's UUID can read that user's plan                               | Low      | Accepted: UUIDs are never shown to other users; plan status only                          |
+| F11 | API sends no `X-Content-Type-Options` / HSTS headers                                                                                                | Low      | Open → Phase 9: set at the load balancer (JSON-only API)                                  |
+| F12 | 4 moderate advisories (`minimatch` via `@expo/fingerprint`, build tooling, not in the app or API at runtime); fix needs an Expo major upgrade       | Low      | Open: Dependabot will propose the upgrade                                                 |
+| F13 | Android `allowBackup` and HTTPS-only API URL in release builds not checked (no Android build in this environment)                                   | Unknown  | Open → Phase 9                                                                            |
+| F14 | Deleting an account does not cancel an App Store / Play subscription (only the store can)                                                           | Info     | Accepted: the app and the email say so and link to store subscription settings            |

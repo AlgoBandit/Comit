@@ -40,11 +40,14 @@ model User {
   evidence            CommitmentEvidence[]
   subscription        Subscription?
   supportTickets      SupportTicket[]
+  dataExports         DataExport[]
   id                  String               @id @default(uuid(7)) @db.Uuid
   email               String?              @unique // stored lowercase (CHECK in migration)
   emailVerifiedAt     DateTime?            @map("email_verified_at") @db.Timestamptz
   status              UserStatus           @default(active)
   lastLoginAt         DateTime?            @map("last_login_at") @db.Timestamptz
+  deletionScheduledAt DateTime?            @map("deletion_scheduled_at") @db.Timestamptz // set while status = pending_deletion
+  deletionByAdmin     Boolean              @default(false) @map("deletion_by_admin") // signing in cancels only a deletion the user started
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz
   identities          AuthIdentity[]
@@ -633,4 +636,31 @@ model SupportMessage {
 
   @@index([ticketId, createdAt])
   @@map("support_messages")
+}
+
+// ---------- Phase 8: privacy (export, deletion) ----------
+
+enum ExportStatus {
+  queued
+  building
+  ready
+  failed
+  expired
+}
+
+/// A ZIP of everything the user owns. The file is deleted when it expires (24 h after it is ready).
+model DataExport {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  status     ExportStatus @default(queued)
+  objectKey  String?      @unique @map("object_key")
+  sizeBytes  BigInt?      @map("size_bytes")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  finishedAt DateTime?    @map("finished_at") @db.Timestamptz
+  expiresAt  DateTime?    @map("expires_at") @db.Timestamptz
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@map("data_exports")
 }

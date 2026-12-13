@@ -286,12 +286,21 @@ export function UserDetail({ id, role }: { id: string; role: AdminRole }) {
   const qc = useQueryClient();
   const u = useAdmin(`/users/${id}`);
   const [reason, setReason] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
   const act = useMutation({
     mutationFn: (action: 'suspend' | 'restore') =>
       adminApi(`/users/${id}/${action}`, { method: 'POST', body: { justification: reason } }),
     onSuccess: () => {
       setReason('');
+      return refresh();
+    },
+  });
+  const del = useMutation({
+    mutationFn: () =>
+      adminApi(`/users/${id}/delete`, { method: 'POST', body: { justification: deleteReason } }),
+    onSuccess: () => {
+      setDeleteReason('');
       return refresh();
     },
   });
@@ -330,6 +339,15 @@ export function UserDetail({ id, role }: { id: string; role: AdminRole }) {
               · {x.locale ?? '—'} · {x.activeSessions} active session(s)
             </p>
             <p className="muted">Commitment contents are private and never shown here.</p>
+            {x.status === 'pending_deletion' ? (
+              <p className="warn">
+                Will be permanently deleted on {when(x.deletionScheduledAt)} (started by{' '}
+                {x.deletionByAdmin
+                  ? 'an admin: only Restore below cancels it'
+                  : 'the user: signing in cancels it'}
+                ).
+              </p>
+            ) : null}
 
             <h3>Plan</h3>
             <p>
@@ -368,13 +386,21 @@ export function UserDetail({ id, role }: { id: string; role: AdminRole }) {
               </tbody>
             </table>
 
-            {can(role, 'users:suspend') && (x.status === 'active' || x.status === 'suspended') ? (
+            {can(role, 'users:suspend') && x.status !== 'deleted' ? (
               <>
-                <h3>{x.status === 'active' ? 'Suspend account' : 'Restore account'}</h3>
+                <h3>
+                  {x.status === 'active'
+                    ? 'Suspend account'
+                    : x.status === 'suspended'
+                      ? 'Restore account'
+                      : 'Cancel deletion'}
+                </h3>
                 <p className="muted">
                   {x.status === 'active'
                     ? 'Signs the user out everywhere and blocks sign-in. Their data is kept.'
-                    : 'Lets the user sign in again.'}{' '}
+                    : x.status === 'suspended'
+                      ? 'Lets the user sign in again.'
+                      : 'Stops the deletion and lets the user sign in again.'}{' '}
                   The reason is saved in the audit log.
                 </p>
                 <form
@@ -397,6 +423,42 @@ export function UserDetail({ id, role }: { id: string; role: AdminRole }) {
                   </button>
                 </form>
                 <Err error={act.error} />
+              </>
+            ) : null}
+
+            {can(role, 'users:delete') && (x.status === 'active' || x.status === 'suspended') ? (
+              <>
+                <h3>Delete account</h3>
+                <p className="muted">
+                  For a verified request from the account holder. Signs them out and deletes the
+                  account and everything in it after 30 days. Signing in does not cancel it; only
+                  Restore does. Their store subscription is not cancelled.
+                </p>
+                <form
+                  className="row"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (window.confirm(`Delete ${x.email ?? 'this account'} in 30 days?`))
+                      del.mutate();
+                  }}
+                >
+                  <input
+                    placeholder="Reason, e.g. ticket reference (at least 10 characters)"
+                    minLength={10}
+                    maxLength={500}
+                    required
+                    size={50}
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                  />
+                  <button
+                    className="danger"
+                    disabled={del.isPending || deleteReason.trim().length < 10}
+                  >
+                    Delete in 30 days
+                  </button>
+                </form>
+                <Err error={del.error} />
               </>
             ) : null}
 

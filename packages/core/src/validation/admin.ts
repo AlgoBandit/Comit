@@ -11,6 +11,7 @@ export const ADMIN_PERMISSIONS = {
   'security:read': ['owner', 'support'],
   'users:read': ['owner', 'support', 'billing'], // account metadata only, never commitment contents
   'users:suspend': ['owner', 'support'],
+  'users:delete': ['owner'], // starts the same 30-day deletion a user can start
   'billing:read': ['owner', 'billing'],
   'billing:sync': ['owner', 'billing'],
   'support:read': ['owner', 'support'],

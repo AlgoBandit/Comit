@@ -7,7 +7,9 @@
     "retry": "Try again",
     "email": "Email",
     "password": "Password",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "ok": "OK"
   },
   "errors": {
     "NETWORK_ERROR": "Can't reach COMMIT. Check your connection and try again.",
@@ -48,7 +50,10 @@
     "EVIDENCE_NOT_READY": "This file is not available.",
     "UPLOAD_MISSING": "The upload did not finish. Try again.",
     "ALREADY_UPLOADED": "This file was already submitted.",
-    "BILLING_UNAVAILABLE": "Purchases are not set up on this server yet."
+    "BILLING_UNAVAILABLE": "Purchases are not set up on this server yet.",
+    "WRONG_PASSWORD": "Password is incorrect.",
+    "EXPORT_LIMIT": "You can request one export per day. Try again tomorrow.",
+    "EXPORT_UNAVAILABLE": "Data export isn’t set up on this server yet."
   },
   "validation": {
     "email": "Enter a valid email address.",
@@ -536,5 +541,32 @@
       "privacy": "Privacy",
       "other": "Other"
     }
+  },
+  "privacy": {
+    "title": "Privacy & data",
+    "exportTitle": "Download your data",
+    "exportIntro": "A ZIP file with everything in your account: commitments, people, history, comments, proof files, notifications and support conversations. The download link works for {{hours}} hours.",
+    "requestExport": "Prepare my data",
+    "exportBusy": "Preparing your file… This can take a few minutes. We’ll notify you when it’s ready.",
+    "exportFailed": "The last export failed. Please try again.",
+    "exportReady": "Your file ({{size}}) is ready until {{until}}.",
+    "download": "Download",
+    "deleteTitle": "Delete account",
+    "deleteIntro": "Permanently delete your account and everything in it.",
+    "deleteButton": "Delete my account",
+    "deleteWhat": "Your account will be closed now and permanently deleted after {{days}} days:",
+    "deleteOwned": "Your commitments, people, notes, proof files, reminders and support requests are deleted.",
+    "deleteShared": "Commitments you shared are deleted for the other people too. We let them know now, so they can save what they need.",
+    "deleteKept": "On commitments other people own, your comments and history entries stay, without your name.",
+    "deleteCancel": "Changed your mind? Sign in again before then and nothing is deleted.",
+    "deleteSubscription": "You have a paid plan. Deleting your account does not cancel it: cancel it in your App Store or Google Play settings first.",
+    "manageSubscription": "Manage subscription",
+    "exportFirst": "Want a copy first? Download your data before deleting.",
+    "password": "Enter your password to confirm",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "You will be signed out on all devices. Everything is permanently deleted after {{days}} days.",
+    "confirmDelete": "Delete",
+    "scheduledTitle": "Account scheduled for deletion",
+    "scheduledBody": "Your account will be permanently deleted on {{date}}. Sign in before then to cancel."
   }
 }

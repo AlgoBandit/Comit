@@ -51,7 +51,14 @@ GET `/openapi.json` ✅ public; OpenAPI 3.1 built from the shared Zod schemas. A
 
 ### Users
 
-GET `/users/me` ✅ (id, email, emailVerified, displayName, locale, timezone, dateFormat, useCases, onboardingCompleted, createdAt); PATCH `/users/me` ✅ {displayName?, locale?, timezone?, dateFormat?, useCases?, onboardingCompleted?: true} — at least one field; preferences live here too (no separate `/users/me/preferences`); POST `/users/me/export` → 202 job, GET `/users/me/export/:jobId`, POST `/users/me/delete` {confirmation:"DELETE", password|reauthToken} → 202 (grace period, cancellable), DELETE `/users/me/delete` (cancel).
+GET `/users/me` ✅ (id, email, emailVerified, displayName, locale, timezone, dateFormat, useCases, onboardingCompleted, createdAt); PATCH `/users/me` ✅ {displayName?, locale?, timezone?, dateFormat?, useCases?, onboardingCompleted?: true} — at least one field; preferences live here too (no separate `/users/me/preferences`).
+
+Privacy — ✅ implemented in Phase 8 ([DATA_RETENTION.md](DATA_RETENTION.md)):
+
+- POST `/users/me/delete` `{password}` → 202 `{scheduledFor}`. Ends every session at once; the account is deleted 30 days later. 403 `WRONG_PASSWORD`, 409 `INVALID_STATE` if already pending. Rate limit 5 per 15 min. Cancel by signing in again within 30 days (not for deletions an admin started).
+- POST `/users/me/export` → 202 `{export}` (queued). 429 `EXPORT_LIMIT` (one per 24 h), 503 `EXPORT_UNAVAILABLE` without storage.
+- GET `/users/me/export` → `{export: {id, status: queued|building|ready|failed|expired, sizeBytes, createdAt, expiresAt} | null}` (latest).
+- GET `/users/me/export/:id/download` → `{url}`: 5-minute link to the ZIP. 404 unless it is the caller's, ready and unexpired.
 
 ### Commitments — ✅ implemented in Phase 3 (shared access added in Phase 5)
 
@@ -163,7 +170,7 @@ POST `/support/tickets` `{subject, category: account|billing|bug|privacy|other, 
 
 Auth: POST `/admin/auth/setup/preview` `{token}` (POST so the token stays out of logs) → authenticator key; POST `/admin/auth/setup` `{token, password, code}` → 204; POST `/admin/auth/login` `{email, password, code}` → sets the `commit_admin` cookie (HttpOnly, SameSite=Strict, Path=/api/v1/admin), returns `{id, email, name, role, csrfToken}`; GET `/admin/auth/me`; POST `/admin/auth/logout`. Every non-GET admin call needs header `X-CSRF-Token`. Errors: 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` / `CSRF_FAILED`, 503 `ADMIN_UNAVAILABLE` without `ADMIN_SECRET_KEY`.
 
-Routes and permissions (roles in `packages/core/src/validation/admin.ts`): `metrics:read` GET `/admin/dashboard`, `/admin/ai`, `/admin/system` · `security:read` GET `/admin/security` · `users:read` GET `/admin/users?q&status&cursor`, `/admin/users/:id` (account metadata only, **never commitment contents**) · `users:suspend` POST `/admin/users/:id/suspend|restore` `{justification}` (10–500 chars, saved in the audit log) · `billing:read` GET `/admin/subscriptions?plan&cursor` · `billing:sync` POST `/admin/users/:id/subscription/sync` · `support:read` GET `/admin/support/tickets?status&assignee=me|none|id`, `/admin/support/tickets/:id` · `support:write` POST `/admin/support/tickets/:id/messages` `{body, status}`, PATCH `/admin/support/tickets/:id` `{status?, assigneeAdminId?}` · `admins:manage` GET/POST `/admin/admins`, PATCH `/admin/admins/:id` `{role?, disabled?}` · `audit:read` GET `/admin/audit-logs?adminId&cursor`. Admin delete of a user comes with Phase 8.
+Routes and permissions (roles in `packages/core/src/validation/admin.ts`): `metrics:read` GET `/admin/dashboard`, `/admin/ai`, `/admin/system` · `security:read` GET `/admin/security` · `users:read` GET `/admin/users?q&status&cursor`, `/admin/users/:id` (account metadata only, **never commitment contents**) · `users:suspend` POST `/admin/users/:id/suspend|restore` `{justification}` (10–500 chars, saved in the audit log) · `billing:read` GET `/admin/subscriptions?plan&cursor` · `billing:sync` POST `/admin/users/:id/subscription/sync` · `support:read` GET `/admin/support/tickets?status&assignee=me|none|id`, `/admin/support/tickets/:id` · `support:write` POST `/admin/support/tickets/:id/messages` `{body, status}`, PATCH `/admin/support/tickets/:id` `{status?, assigneeAdminId?}` · `admins:manage` GET/POST `/admin/admins`, PATCH `/admin/admins/:id` `{role?, disabled?}` · `audit:read` GET `/admin/audit-logs?adminId&cursor`. `users:delete` (owner only, Phase 8) POST `/admin/users/:id/delete` `{justification}` → schedules deletion in 30 days (active or suspended accounts); `users:suspend` restore also cancels a pending deletion.
 
 ### Health
 

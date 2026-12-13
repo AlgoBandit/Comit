@@ -1,4 +1,5 @@
 import type {
+  DataExport,
   AiUsage,
   AssistantInput,
   CaptureInput,
@@ -437,4 +438,33 @@ export const useReplyTicket = (id: string) =>
         body: { body },
       }),
     onSuccess: ticketSaved,
+  });
+
+// ---------- Phase 8: privacy ----------
+
+export const useDataExport = () =>
+  useQuery({
+    queryKey: ['export'],
+    queryFn: () => api.request<{ export: DataExport | null }>('/users/me/export'),
+    // While the worker builds the ZIP, check every few seconds.
+    refetchInterval: (q) =>
+      ['queued', 'building'].includes(q.state.data?.export?.status ?? '') ? 4000 : false,
+  });
+
+export const useRequestExport = () =>
+  useMutation({
+    mutationFn: () => api.request<DataExport>('/users/me/export', { method: 'POST' }),
+    onSuccess: (e) => queryClient.setQueryData(['export'], { export: e }),
+  });
+
+export const exportUrl = (id: string) =>
+  api.request<{ url: string }>(`/users/me/export/${id}/download`);
+
+export const useDeleteAccount = () =>
+  useMutation({
+    mutationFn: (password: string) =>
+      api.request<{ scheduledFor: string }>('/users/me/delete', {
+        method: 'POST',
+        body: { password },
+      }),
   });

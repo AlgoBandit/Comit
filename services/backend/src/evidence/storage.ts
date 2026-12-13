@@ -1,4 +1,5 @@
 import { connect } from 'node:net';
+import type { Readable } from 'node:stream';
 import {
   CreateBucketCommand,
   DeleteObjectsCommand,
@@ -8,6 +9,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { CONFIG, type Config } from '../config.js';
@@ -41,8 +43,14 @@ export class Storage implements OnModuleInit {
     this.signer = make(config.S3_PUBLIC_ENDPOINT ?? config.S3_ENDPOINT);
   }
 
+  /** Evidence also needs the malware scanner. */
   get available() {
-    return !!this.client && !!this.config.CLAMAV_HOST;
+    return this.configured && !!this.config.CLAMAV_HOST;
+  }
+
+  /** A bucket is set up (enough for exports, which only contain already-scanned files). */
+  get configured() {
+    return !!this.client;
   }
 
   /** Local and test only: create the bucket if missing. Real buckets come from infrastructure. */
@@ -92,14 +100,34 @@ export class Storage implements OnModuleInit {
     return Buffer.from(await res.Body!.transformToByteArray());
   }
 
-  async remove(keys: string[]) {
-    if (!keys.length || !this.client) return;
-    await this.client.send(
-      new DeleteObjectsCommand({
-        Bucket: this.bucket,
-        Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
-      }),
-    );
+  async stream(key: string): Promise<Readable> {
+    const res = await this.client!.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    return res.Body as Readable;
+  }
+
+  /** Multipart upload, so a body of unknown or very large size works. */
+  async put(key: string, body: Readable, contentType: string) {
+    await new Upload({
+      client: this.client!,
+      params: { Bucket: this.bucket, Key: key, Body: body, ContentType: contentType },
+    }).done();
+  }
+
+  /** Returns how many keys S3 could not delete (a missing key counts as deleted). */
+  async remove(keys: string[]): Promise<number> {
+    if (!this.client) return 0;
+    let failed = 0;
+    for (let i = 0; i < keys.length; i += 1000) {
+      // S3 accepts at most 1000 keys per request.
+      const res = await this.client.send(
+        new DeleteObjectsCommand({
+          Bucket: this.bucket,
+          Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
+      failed += res.Errors?.length ?? 0;
+    }
+    return failed;
   }
 
   /** clamd INSTREAM. Returns null when clean, else the signature name. Throws if clamd fails. */

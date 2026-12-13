@@ -93,6 +93,13 @@ button.secondary {
   color: inherit;
   border: 1px solid var(--line);
 }
+button.danger {
+  background: var(--bad);
+}
+.warn {
+  color: var(--bad);
+  font-weight: 600;
+}
 button:disabled {
   opacity: 0.5;
   cursor: default;

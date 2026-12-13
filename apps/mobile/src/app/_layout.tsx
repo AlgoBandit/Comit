@@ -80,6 +80,11 @@ function RootNavigator() {
         <Stack.Screen name="support/index" options={{ ...header, title: t('support.title') }} />
         <Stack.Screen name="support/new" options={{ ...header, title: t('support.new') }} />
         <Stack.Screen name="support/[id]" options={{ ...header, title: t('support.ticket') }} />
+        <Stack.Screen name="privacy/index" options={{ ...header, title: t('privacy.title') }} />
+        <Stack.Screen
+          name="privacy/delete"
+          options={{ ...header, title: t('privacy.deleteTitle') }}
+        />
       </Stack.Protected>
     </Stack>
   );

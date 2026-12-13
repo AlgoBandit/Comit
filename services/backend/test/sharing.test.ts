@@ -5,6 +5,7 @@ import { loadConfig } from '../src/config.js';
 import { EVIDENCE_QUEUE, EvidenceService } from '../src/evidence/evidence.service.js';
 import { NotificationsService } from '../src/notifications/notifications.service.js';
 import type { PushMessage, PushSender } from '../src/notifications/push.js';
+import { PrivacyService } from '../src/privacy/privacy.service.js';
 import { tick } from '../src/worker.js';
 import {
   api,
@@ -68,7 +69,8 @@ async function commitment(token: string, body: Body) {
       .expect(201)
   ).body as Body;
 }
-const tick_ = () => tick(app.get(NotificationsService), app.get(EvidenceService));
+const tick_ = () =>
+  tick(app.get(NotificationsService), app.get(EvidenceService), app.get(PrivacyService));
 
 describe('sharing between two real accounts', () => {
   it('invite by email → preview → accept confirms; both see it; access levels hold', async () => {

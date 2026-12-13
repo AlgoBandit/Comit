@@ -29,6 +29,8 @@ export type RcSubscriber = z.infer<typeof subscriberSchema>['subscriber'];
 
 export interface RevenueCatClient {
   subscriber(appUserId: string): Promise<RcSubscriber>;
+  /** Removes RevenueCat's copy of the customer. Does not cancel the store subscription. */
+  deleteSubscriber(appUserId: string): Promise<void>;
 }
 export const REVENUECAT = Symbol('REVENUECAT');
 
@@ -43,6 +45,18 @@ export class HttpRevenueCat implements RevenueCatClient {
     );
     if (!res.ok) throw new Error(`RevenueCat ${res.status}`);
     return subscriberSchema.parse(await res.json()).subscriber;
+  }
+
+  async deleteSubscriber(appUserId: string): Promise<void> {
+    const res = await fetch(
+      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`,
+      {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${this.key}` },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!res.ok && res.status !== 404) throw new Error(`RevenueCat ${res.status}`); // 404 = already gone
   }
 }
 

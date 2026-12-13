@@ -66,6 +66,12 @@ export const usePendingInvite = create<{ token?: string }>(() => ({}));
 /** This phone's push token, once registered, so sign-out can stop pushes to it. */
 export const pushState: { token?: string } = {};
 
+/** After the server already ended every session (account deletion): just forget this one. */
+export async function forgetSession() {
+  await resetPurchases();
+  await clear();
+}
+
 export async function signOut() {
   if (pushState.token) {
     // Best effort: a stale token is also disabled by the server when APNs/FCM reports it gone.
