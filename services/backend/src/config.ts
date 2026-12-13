@@ -16,6 +16,22 @@ const schema = z
     // Both or neither. Without them AI features answer 503 AI_UNAVAILABLE; nothing is faked.
     OPENAI_API_KEY: z.string().min(20).optional(),
     OPENAI_MODEL: z.string().min(1).optional(),
+    // Push. Each platform is used only when its keys are set; nothing else changes without them.
+    APNS_KEY_ID: z.string().length(10).optional(),
+    APNS_TEAM_ID: z.string().length(10).optional(),
+    APNS_PRIVATE_KEY: z.string().includes('PRIVATE KEY').optional(), // .p8 contents, newlines as \n
+    APNS_BUNDLE_ID: z.string().min(3).optional(),
+    APNS_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+    FCM_SERVICE_ACCOUNT_JSON: z.string().includes('private_key').optional(),
+    // Evidence storage (S3 or MinIO) and malware scanning (clamd). Without them uploads answer 503.
+    S3_BUCKET: z.string().min(3).optional(),
+    S3_REGION: z.string().default('eu-central-1'),
+    S3_ENDPOINT: z.url().optional(), // MinIO locally; unset on AWS
+    S3_PUBLIC_ENDPOINT: z.url().optional(), // host the phone uses for upload/download links, if different
+    S3_ACCESS_KEY_ID: z.string().optional(), // unset on AWS: the IAM role is used
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    CLAMAV_HOST: z.string().optional(),
+    CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
   })
   .refine((c) => !c.OPENAI_API_KEY === !c.OPENAI_MODEL, {
     path: ['OPENAI_MODEL'],

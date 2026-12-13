@@ -36,7 +36,18 @@
     "AI_UNAVAILABLE": "AI features aren't set up on this server yet.",
     "AI_FAILED": "The AI couldn't process this. Nothing was charged. Try again.",
     "PLAN_LIMIT_AI_OPS": "You've used all AI operations for this month.",
-    "QUEUE_UNAVAILABLE": "Capture is temporarily unavailable. Try again shortly."
+    "QUEUE_UNAVAILABLE": "Capture is temporarily unavailable. Try again shortly.",
+    "FORBIDDEN": "Your access to this commitment doesn't allow that.",
+    "OWNER_ONLY": "Only the owner can do that.",
+    "PLAN_LIMIT_SHARED": "Your plan allows 5 active shared commitments. Finish or archive one to share another.",
+    "PLAN_LIMIT_STORAGE": "Your plan’s file storage is full. Remove a file to add another.",
+    "INVITATION_CLOSED": "This invitation can no longer be used.",
+    "OWN_INVITATION": "This is your own commitment.",
+    "ALREADY_MEMBER": "You already have this commitment.",
+    "EVIDENCE_UNAVAILABLE": "File uploads are not available right now.",
+    "EVIDENCE_NOT_READY": "This file is not available.",
+    "UPLOAD_MISSING": "The upload did not finish. Try again.",
+    "ALREADY_UPLOADED": "This file was already submitted."
   },
   "validation": {
     "email": "Enter a valid email address.",
@@ -145,7 +156,14 @@
     "title": "Profile",
     "saved": "Saved.",
     "signOut": "Sign out",
-    "signedOutFailed": "Couldn't reach COMMIT to sign out. Check your connection and try again."
+    "signedOutFailed": "Couldn't reach COMMIT to sign out. Check your connection and try again.",
+    "notifications": {
+      "title": "Notifications",
+      "reminders": "Reminders before and after deadlines",
+      "changes": "Changes by people I share with",
+      "push": "Push notifications on this phone",
+      "email": "Also by email"
+    }
   },
   "commitments": {
     "search": "Search",
@@ -155,7 +173,8 @@
       "active": "No active commitments. Tap + to add one.",
       "completed": "Nothing completed yet.",
       "cancelled": "Nothing cancelled.",
-      "archived": "Nothing archived."
+      "archived": "Nothing archived.",
+      "shared": "Nobody has shared a commitment with you yet."
     },
     "status": {
       "active": "Active",
@@ -166,7 +185,8 @@
     "filter": {
       "all": "All",
       "mine": "I promised",
-      "theirs": "Promised to me"
+      "theirs": "Promised to me",
+      "shared": "Shared with me"
     },
     "direction": {
       "mine": "To {{names}}",
@@ -313,7 +333,15 @@
       "amount": "amount",
       "conditions": "conditions",
       "parties": "people"
-    }
+    },
+    "invitation_sent": "Shared",
+    "invitation_accepted": "Accepted the invitation",
+    "invitation_rejected": "Declined the invitation",
+    "member_removed": "Removed someone",
+    "member_left": "Someone left",
+    "evidence_added": "Added proof",
+    "evidence_rejected": "A file was rejected",
+    "evidence_removed": "Removed proof"
   },
   "people": {
     "newTitle": "Add person",
@@ -374,5 +402,71 @@
     "hint": "What is overdue?",
     "send": "Ask",
     "clear": "Start over"
+  },
+  "share": {
+    "title": "Shared with",
+    "sharedBy": "Shared by {{name}} · you can {{access}}",
+    "access": {
+      "owner": "own it",
+      "view": "view",
+      "comment": "comment",
+      "edit": "edit"
+    },
+    "pending": "Invited: {{who}}",
+    "link": "link",
+    "revoke": "Revoke",
+    "email": "Invite by email",
+    "sendEmail": "Send invitation",
+    "shareLink": "Share an invitation link",
+    "sent": "Invitation sent to {{email}}.",
+    "message": "Let’s keep track of this together on COMMIT: “{{title}}”\n{{link}}",
+    "leave": "Leave this commitment",
+    "leaveConfirm": "You will no longer see it. The owner can invite you again."
+  },
+  "invite": {
+    "screen": "Invitation",
+    "title": "{{name}} shared a commitment with you",
+    "direction": {
+      "i_owe": "You promised this to {{name}}",
+      "they_owe": "{{name}} promised this to you",
+      "other": "From {{name}}"
+    },
+    "due": "Due {{when}}",
+    "access": {
+      "view": "You will be able to view it.",
+      "comment": "You will be able to view, confirm and comment.",
+      "edit": "You will be able to view, comment and update its progress."
+    },
+    "accept": "Accept",
+    "reject": "Decline",
+    "open": "Open",
+    "status": {
+      "accepted": "This invitation was accepted.",
+      "rejected": "This invitation was declined.",
+      "revoked": "This invitation was withdrawn.",
+      "expired": "This invitation has expired.",
+      "pending": ""
+    }
+  },
+  "inbox": {
+    "title": "Notifications",
+    "open": "Notifications, {{count}} unread",
+    "readAll": "Mark all as read",
+    "empty": "Nothing yet. Reminders and changes from people you share with appear here."
+  },
+  "evidence": {
+    "title": "Proof",
+    "none": "No files yet.",
+    "addPhoto": "Add photo",
+    "addPdf": "Add PDF",
+    "hint": "JPEG, PNG, HEIC or PDF, up to 10 MB. Every file is checked for malware before anyone can open it.",
+    "tooBig": "Files can be up to 10 MB.",
+    "badType": "Only JPEG, PNG, HEIC and PDF files can be added.",
+    "status": {
+      "awaiting_upload": "Uploading…",
+      "scanning": "Checking for malware…",
+      "clean": "Tap to open",
+      "rejected": "Rejected and deleted"
+    }
   }
 }

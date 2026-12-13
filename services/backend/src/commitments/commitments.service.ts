@@ -19,16 +19,24 @@ import {
   sumByCurrency,
   type TimelineQuery,
   type UpdateCommitment,
+  canDo,
+  type ViewerAccess,
 } from '@commit/core';
 import { ApiError } from '../common/http.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { Storage } from '../evidence/storage.js';
 import { PrismaService } from '../infra.js';
+import { deadlineOf, notifyOthers, syncReminders } from '../notifications/notify.js';
 
 type Tx = Prisma.TransactionClient;
 
+const PENDING_INVITE = { acceptedAt: null, rejectedAt: null, revokedAt: null } as const;
 const INCLUDE = {
   category: true,
   participants: { include: { contact: true }, orderBy: { position: 'asc' } },
+  members: { select: { userId: true, access: true } },
+  owner: { select: { profile: { select: { displayName: true } } } },
+  _count: { select: { invitations: { where: PENDING_INVITE } } },
 } satisfies Prisma.CommitmentInclude;
 type Row = Prisma.CommitmentGetPayload<{ include: typeof INCLUDE }>;
 
@@ -41,12 +49,15 @@ const ACTIVE: Prisma.CommitmentWhereInput = {
 const notFound = () => new ApiError(404, 'NOT_FOUND', 'Commitment not found');
 
 /**
- * Every by-ID read and write goes through `owned()`, which scopes by owner and answers 404
- * for anything else (threat T1). Phase 5 widens it to shared participants in this one place.
+ * Every by-ID read and write goes through `access()`: the owner, or a member whose access level
+ * allows the action. Anyone else gets 404 (threat T1); a member without the right level gets 403.
  */
 @Injectable()
 export class CommitmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: Storage,
+  ) {}
 
   // ---------- reads ----------
 
@@ -56,7 +67,8 @@ export class CommitmentsService {
   }
 
   async get(userId: string, id: string): Promise<CommitmentDetail> {
-    const row = await this.owned(this.prisma, userId, id, INCLUDE);
+    await this.access(this.prisma, userId, id, 'view');
+    const row = await this.prisma.commitment.findUniqueOrThrow({ where: { id }, include: INCLUDE });
     const [deps, tz] = await Promise.all([
       this.prisma.commitment.findUniqueOrThrow({
         where: { id },
@@ -68,7 +80,7 @@ export class CommitmentsService {
       this.viewerTz(userId),
     ]);
     return {
-      ...toDto(row, tz, new Date()),
+      ...toDto(row, tz, new Date(), userId),
       dependsOn: deps.dependsOn.map((d) => d.dependsOn),
       blocks: deps.blocks.map((d) => d.commitment),
     };
@@ -140,7 +152,7 @@ export class CommitmentsService {
       rows = page.slice(0, q.limit);
     }
     return {
-      items: rows.map((r) => toDto(r, tz, now)),
+      items: rows.map((r) => toDto(r, tz, now, userId)),
       nextCursor: more ? encodeCursor(offset + q.limit) : null,
     };
   }
@@ -154,7 +166,7 @@ export class CommitmentsService {
       include: INCLUDE,
       orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
     });
-    const items = rows.map((r) => toDto(r, tz, now));
+    const items = rows.map((r) => toDto(r, tz, now, userId));
     const by = (c: Commitment['deadlineCondition']) =>
       items.filter((i) => i.deadlineCondition === c);
     const withMoney = rows.filter((r) => r.amountMinor !== null);
@@ -189,7 +201,7 @@ export class CommitmentsService {
   }
 
   async events(userId: string, id: string, page: { limit: number; cursor?: string }) {
-    await this.owned(this.prisma, userId, id);
+    await this.access(this.prisma, userId, id, 'view');
     return this.eventPage({ commitmentId: id }, page);
   }
 
@@ -248,7 +260,7 @@ export class CommitmentsService {
   }
 
   async comments(userId: string, id: string) {
-    await this.owned(this.prisma, userId, id);
+    await this.access(this.prisma, userId, id, 'view');
     const rows = await this.prisma.commitmentComment.findMany({
       where: { commitmentId: id },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -303,6 +315,7 @@ export class CommitmentsService {
         agreementState: c.agreementState,
         fulfillmentState: c.fulfillmentState,
       });
+      await syncReminders(tx, c.id);
       return c.id;
     });
     return this.get(userId, id);
@@ -310,8 +323,11 @@ export class CommitmentsService {
 
   async update(userId: string, id: string, input: UpdateCommitment): Promise<CommitmentDetail> {
     await this.prisma.$transaction(async (tx) => {
-      const row = await this.owned(tx, userId, id, INCLUDE);
+      const have = await this.access(tx, userId, id, 'edit');
+      const row = await tx.commitment.findUniqueOrThrow({ where: { id }, include: INCLUDE });
       checkVersion(row, input.version);
+      // Members edit the commitment itself; who is involved and the owner's categories stay the owner's.
+      const ownerOnly = () => new ApiError(403, 'OWNER_ONLY', 'Only the owner can change this');
       if (row.agreementState === 'cancelled') {
         throw new ApiError(422, 'COMMITMENT_FROZEN', 'A cancelled commitment cannot be changed');
       }
@@ -339,7 +355,8 @@ export class CommitmentsService {
         change('conditions', row.conditions, input.conditions, { conditions: input.conditions });
       if (input.priority !== undefined)
         change('priority', row.priority, input.priority, { priority: input.priority });
-      if (input.categoryId !== undefined) {
+      if (input.categoryId !== undefined && input.categoryId !== row.categoryId) {
+        if (have !== 'owner') throw ownerOnly();
         await this.checkCategory(tx, userId, input.categoryId);
         change('categoryId', row.categoryId, input.categoryId, { categoryId: input.categoryId });
       }
@@ -376,12 +393,13 @@ export class CommitmentsService {
             'A person can be either responsible or beneficiary, once',
           );
         }
-        await this.checkContacts(tx, userId, [...responsible, ...beneficiaries]);
         const oldParties = {
           responsible: row.participants.filter((p) => p.role === 'responsible').map(toRef),
           beneficiaries: row.participants.filter((p) => p.role === 'beneficiary').map(toRef),
         };
         if (JSON.stringify(oldParties) !== JSON.stringify({ responsible, beneficiaries })) {
+          if (have !== 'owner') throw ownerOnly();
+          await this.checkContacts(tx, userId, [...responsible, ...beneficiaries]);
           before.parties = oldParties;
           after.parties = { responsible, beneficiaries };
           await tx.commitmentParticipant.deleteMany({ where: { commitmentId: id } });
@@ -396,6 +414,14 @@ export class CommitmentsService {
       if (!Object.keys(after).length) return; // nothing actually changed
       await this.bump(tx, row, data);
       await this.event(tx, id, userId, 'updated', before, after);
+      if ('deadline' in after) await syncReminders(tx, id);
+      await notifyOthers(
+        tx,
+        id,
+        userId,
+        'commitment_changed',
+        `changed ${Object.keys(after).join(', ')}`,
+      );
     });
     return this.get(userId, id);
   }
@@ -408,7 +434,8 @@ export class CommitmentsService {
     note?: string,
   ) {
     await this.prisma.$transaction(async (tx) => {
-      const row = await this.owned(tx, userId, id);
+      await this.access(tx, userId, id, NEEDS[action]);
+      const row = await tx.commitment.findUniqueOrThrow({ where: { id } });
       checkVersion(row, version);
       const invalid = (reason: string) =>
         new ApiError(
@@ -435,6 +462,7 @@ export class CommitmentsService {
           null,
           note,
         );
+        await syncReminders(tx, id);
         return;
       }
       if (row.archivedAt) throw invalid('restore it first');
@@ -447,8 +475,9 @@ export class CommitmentsService {
           result.reason === 'CANCELLED' ? 'it is cancelled' : `it is ${stateLabel(row)}`,
         );
       if (action === 'reopen') {
-        await this.lockUser(tx, userId);
-        await this.checkActiveLimit(tx, userId);
+        // The limit is the owner's, whoever reopens it.
+        await this.lockUser(tx, row.ownerUserId);
+        await this.checkActiveLimit(tx, row.ownerUserId);
       }
       const next = result.state;
       await this.bump(tx, row, {
@@ -466,25 +495,31 @@ export class CommitmentsService {
         { agreementState: next.agreement, fulfillmentState: next.fulfillment, action },
         note,
       );
+      await syncReminders(tx, id);
+      await notifyOthers(tx, id, userId, 'commitment_changed', ACTION_TEXT[action]);
     });
     return this.get(userId, id);
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    // Hard delete: nothing is shared before Phase 5. History goes with it.
-    const { count } = await this.prisma.commitment.deleteMany({
-      where: { id, ownerUserId: userId },
+    // Hard delete by the owner; members lose access, and the evidence files go too.
+    await this.access(this.prisma, userId, id, 'owner');
+    const files = await this.prisma.commitmentEvidence.findMany({
+      where: { commitmentId: id },
+      select: { objectKey: true },
     });
-    if (!count) throw notFound();
+    await this.prisma.commitment.delete({ where: { id } });
+    await this.storage.remove(files.map((f) => f.objectKey));
   }
 
   async addComment(userId: string, id: string, body: string) {
     return this.prisma.$transaction(async (tx) => {
-      await this.owned(tx, userId, id);
+      await this.access(tx, userId, id, 'comment');
       const c = await tx.commitmentComment.create({
         data: { commitmentId: id, authorUserId: userId, body },
       });
       await this.event(tx, id, userId, 'comment_added', null, { commentId: c.id });
+      await notifyOthers(tx, id, userId, 'comment_added', `commented: ${body.slice(0, 120)}`);
       return { id: c.id, body: c.body, createdAt: c.createdAt.toISOString() };
     });
   }
@@ -492,7 +527,7 @@ export class CommitmentsService {
   async addDependency(userId: string, id: string, dependsOnId: string) {
     await this.prisma.$transaction(async (tx) => {
       await this.lockUser(tx, userId); // two concurrent adds could otherwise close a cycle together
-      await this.owned(tx, userId, id);
+      await this.access(tx, userId, id, 'owner');
       const target = await tx.commitment.findFirst({
         where: { id: dependsOnId, ownerUserId: userId },
       });
@@ -531,7 +566,7 @@ export class CommitmentsService {
 
   async removeDependency(userId: string, id: string, dependsOnId: string) {
     await this.prisma.$transaction(async (tx) => {
-      await this.owned(tx, userId, id);
+      await this.access(tx, userId, id, 'owner');
       const { count } = await tx.commitmentDependency.deleteMany({
         where: { commitmentId: id, dependsOnId },
       });
@@ -543,18 +578,26 @@ export class CommitmentsService {
 
   // ---------- helpers ----------
 
-  private async owned<I extends Prisma.CommitmentInclude | undefined = undefined>(
+  /** The viewer's access, or 404 if they have none, or 403 if it is below `need`. */
+  async access(
     db: Tx | PrismaService,
     userId: string,
     id: string,
-    include?: I,
-  ) {
+    need: ViewerAccess,
+  ): Promise<ViewerAccess> {
     const row = await db.commitment.findFirst({
-      where: { id, ownerUserId: userId },
-      include: include as I,
+      where: { id, OR: [{ ownerUserId: userId }, { members: { some: { userId } } }] },
+      select: { ownerUserId: true, members: { where: { userId }, select: { access: true } } },
     });
     if (!row) throw notFound();
-    return row as Prisma.CommitmentGetPayload<{ include: I }>;
+    const have: ViewerAccess = row.ownerUserId === userId ? 'owner' : row.members[0]!.access;
+    if (!canDo(have, need))
+      throw new ApiError(
+        403,
+        'FORBIDDEN',
+        'Your access to this shared commitment does not allow this',
+      );
+    return have;
   }
 
   /** Serialises a user's limit-sensitive writes, so parallel requests cannot pass the same check. */
@@ -626,6 +669,34 @@ export class CommitmentsService {
   }
 }
 
+/** Who may do what: agreeing is for anyone who can comment, the work for editors, the rest for the owner. */
+const NEEDS: Record<CommitmentAction, ViewerAccess> = {
+  confirm: 'comment',
+  dispute: 'comment',
+  start: 'edit',
+  wait: 'edit',
+  resume: 'edit',
+  complete: 'edit',
+  reopen: 'edit',
+  request_confirmation: 'owner',
+  cancel: 'owner',
+  archive: 'owner',
+  restore: 'owner',
+};
+const ACTION_TEXT: Record<CommitmentAction, string> = {
+  confirm: 'confirmed it',
+  dispute: 'disputed it',
+  start: 'started it',
+  wait: 'marked it as waiting',
+  resume: 'resumed it',
+  complete: 'marked it done',
+  reopen: 'reopened it',
+  request_confirmation: 'asked for confirmation',
+  cancel: 'cancelled it',
+  archive: 'archived it',
+  restore: 'restored it',
+};
+
 const REF = { id: true, title: true, agreementState: true, fulfillmentState: true } as const;
 
 const versionConflict = () =>
@@ -691,19 +762,6 @@ function deadlineColumns(d: DeadlineInput) {
   };
 }
 
-function deadlineOf(r: {
-  deadlineKind: string;
-  deadlineDate: Date | null;
-  deadlineAt: Date | null;
-  deadlineTz: string | null;
-}): Deadline {
-  if (r.deadlineKind === 'date')
-    return { kind: 'date', date: r.deadlineDate!.toISOString().slice(0, 10), tz: r.deadlineTz! };
-  if (r.deadlineKind === 'datetime')
-    return { kind: 'datetime', at: r.deadlineAt!, tz: r.deadlineTz! };
-  return { kind: 'none' };
-}
-
 function deadlineJson(d: Deadline): Commitment['deadline'] {
   return d.kind === 'datetime' ? { kind: 'datetime', at: d.at.toISOString(), tz: d.tz } : d;
 }
@@ -724,7 +782,7 @@ function party(p: Row['participants'][number]): Party {
       };
 }
 
-export function toDto(r: Row, tz: string, now: Date): Commitment {
+export function toDto(r: Row, tz: string, now: Date, viewerId: string): Commitment {
   const deadline = deadlineOf(r);
   const active = isActive({ agreement: r.agreementState, fulfillment: r.fulfillmentState });
   return {
@@ -743,6 +801,12 @@ export function toDto(r: Row, tz: string, now: Date): Commitment {
     beneficiaries: r.participants.filter((p) => p.role === 'beneficiary').map(party),
     direction: direction(r),
     source: r.source,
+    access:
+      r.ownerUserId === viewerId
+        ? 'owner'
+        : (r.members.find((m) => m.userId === viewerId)?.access ?? 'view'),
+    sharedBy: r.ownerUserId === viewerId ? null : (r.owner.profile?.displayName ?? 'Someone'),
+    shared: r.members.length > 0 || r._count.invitations > 0,
     version: r.version,
     archivedAt: r.archivedAt?.toISOString() ?? null,
     completedAt: r.completedAt?.toISOString() ?? null,

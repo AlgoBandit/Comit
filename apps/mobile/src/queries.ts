@@ -13,8 +13,18 @@ import type {
   ContactInput,
   ContactUpdate,
   CreateCommitmentInput,
+  CreatedEvidence,
+  CreatedInvitation,
+  CreateEvidence,
+  CreateInvitation,
   Dashboard,
+  Evidence,
+  InvitationPreview,
   Me,
+  AppNotification,
+  NotificationPreferences,
+  RegisterDevice,
+  Sharing,
   UpdateCommitment,
   UpdateMeInput,
 } from '@commit/core';
@@ -48,9 +58,16 @@ const qs = (params: Record<string, string | undefined>) => {
 /** After any write, everything derived from commitments is stale. */
 const refreshAll = () =>
   Promise.all(
-    ['commitments', 'commitment', 'dashboard', 'timeline', 'contacts', 'contact'].map((k) =>
-      queryClient.invalidateQueries({ queryKey: [k] }),
-    ),
+    [
+      'commitments',
+      'commitment',
+      'dashboard',
+      'timeline',
+      'contacts',
+      'contact',
+      'shared',
+      'inbox',
+    ].map((k) => queryClient.invalidateQueries({ queryKey: [k] })),
   );
 
 export const useCategories = () =>
@@ -223,4 +240,136 @@ export const useAssistant = () =>
     mutationFn: (body: AssistantInput) =>
       api.request<{ reply: string }>('/assistant', { method: 'POST', body }),
     onSettled: refreshUsage,
+  });
+
+// ---------- Phase 5: sharing, notifications, evidence ----------
+
+export const useSharing = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['commitment', id, 'sharing'],
+    queryFn: () => api.request<Sharing>(`/commitments/${id}/sharing`),
+    enabled,
+  });
+
+export const useInvite = (id: string) =>
+  useMutation({
+    mutationFn: (body: CreateInvitation) =>
+      api.request<CreatedInvitation>(`/commitments/${id}/invitations`, { method: 'POST', body }),
+    onSettled: refreshAll,
+  });
+
+export const useRevokeInvitation = (id: string) =>
+  useMutation({
+    mutationFn: (invitationId: string) =>
+      api.request<void>(`/commitments/${id}/invitations/${invitationId}`, { method: 'DELETE' }),
+    onSettled: refreshAll,
+  });
+
+/** The owner removes someone, or a member leaves (userId = their own id). */
+export const useRemoveMember = (id: string) =>
+  useMutation({
+    mutationFn: (userId: string) =>
+      api.request<void>(`/commitments/${id}/members/${userId}`, { method: 'DELETE' }),
+    onSettled: refreshAll,
+  });
+
+export const useSharedWithMe = () =>
+  useQuery({
+    queryKey: ['shared'],
+    queryFn: () => api.request<{ items: CommitmentDetail[] }>('/shared-commitments'),
+  });
+
+export const useInvitation = (token: string) =>
+  useQuery({
+    queryKey: ['invitation', token],
+    queryFn: () => api.request<InvitationPreview>(`/invitations/${token}`),
+    retry: false,
+  });
+
+export const useAnswerInvitation = (token: string) =>
+  useMutation({
+    mutationFn: (answer: 'accept' | 'reject') =>
+      api.request<{ commitmentId: string } | undefined>(`/invitations/${token}/${answer}`, {
+        method: 'POST',
+      }),
+    onSettled: () =>
+      Promise.all([refreshAll(), queryClient.invalidateQueries({ queryKey: ['invitation'] })]),
+  });
+
+export const useInbox = () =>
+  useQuery({
+    queryKey: ['inbox'],
+    queryFn: () =>
+      api.request<{ items: AppNotification[]; unread: number; nextCursor: string | null }>(
+        '/notifications',
+      ),
+  });
+
+export const useMarkRead = () =>
+  useMutation({
+    mutationFn: (id?: string) =>
+      api.request<void>(id ? `/notifications/${id}/read` : '/notifications/read', {
+        method: 'POST',
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['inbox'] }),
+  });
+
+export const useNotificationPrefs = () =>
+  useQuery({
+    queryKey: ['notification-prefs'],
+    queryFn: () => api.request<NotificationPreferences>('/notifications/preferences'),
+  });
+
+export const useUpdateNotificationPrefs = () =>
+  useMutation({
+    mutationFn: (body: Partial<NotificationPreferences>) =>
+      api.request<NotificationPreferences>('/notifications/preferences', {
+        method: 'PATCH',
+        body,
+      }),
+    onSuccess: (p) => queryClient.setQueryData(['notification-prefs'], p),
+  });
+
+export const registerDevice = (body: RegisterDevice) =>
+  api.request<void>('/devices', { method: 'PUT', body });
+
+export const useEvidence = (id: string) =>
+  useQuery({
+    queryKey: ['commitment', id, 'evidence'],
+    queryFn: () => api.request<{ items: Evidence[] }>(`/commitments/${id}/evidence`),
+    // While a file is being scanned, check again shortly.
+    refetchInterval: (q) =>
+      q.state.data?.items.some((e) => e.status === 'scanning') ? 2000 : false,
+  });
+
+/** Reserve, upload straight to storage, then ask the server to scan it. */
+export const useUploadEvidence = (id: string) =>
+  useMutation({
+    mutationFn: async ({ uri, ...body }: CreateEvidence & { uri: string }) => {
+      const created = await api.request<CreatedEvidence>(`/commitments/${id}/evidence`, {
+        method: 'POST',
+        body,
+      });
+      const file = await (await fetch(uri)).blob();
+      const put = await fetch(created.uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: { 'content-type': body.mimeType },
+      });
+      if (!put.ok) throw new Error(`Upload failed (${put.status})`);
+      return api.request<Evidence>(`/commitments/${id}/evidence/${created.id}/complete`, {
+        method: 'POST',
+      });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['commitment', id, 'evidence'] }),
+  });
+
+export const evidenceUrl = (id: string, evidenceId: string) =>
+  api.request<{ url: string }>(`/commitments/${id}/evidence/${evidenceId}/url`);
+
+export const useDeleteEvidence = (id: string) =>
+  useMutation({
+    mutationFn: (evidenceId: string) =>
+      api.request<void>(`/commitments/${id}/evidence/${evidenceId}`, { method: 'DELETE' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['commitment', id, 'evidence'] }),
   });

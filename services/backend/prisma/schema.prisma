@@ -29,24 +29,31 @@ enum EmailTokenPurpose {
 }
 
 model User {
-  captureJobs  CaptureJob[]
-  aiUsage      AiUsage[]
-  id              String               @id @default(uuid(7)) @db.Uuid
-  email           String?              @unique // stored lowercase (CHECK in migration)
-  emailVerifiedAt DateTime?            @map("email_verified_at") @db.Timestamptz
-  status          UserStatus           @default(active)
-  lastLoginAt     DateTime?            @map("last_login_at") @db.Timestamptz
-  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz
-  identities      AuthIdentity[]
-  sessions        Session[]
-  emailTokens     EmailToken[]
-  profile         UserProfile?
-  preferences     UserPreferences?
-  auditLogs       AuditLog[]
-  contacts        Contact[]
-  categories      CommitmentCategory[]
-  commitments     Commitment[]
+  captureJobs         CaptureJob[]
+  aiUsage             AiUsage[]
+  memberships         CommitmentMember[]
+  invitationsSent     Invitation[]         @relation("inviter")
+  invitationsAccepted Invitation[]         @relation("acceptedBy")
+  reminders           Reminder[]
+  devices             NotificationDevice[]
+  notifications       Notification[]
+  evidence            CommitmentEvidence[]
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  email               String?              @unique // stored lowercase (CHECK in migration)
+  emailVerifiedAt     DateTime?            @map("email_verified_at") @db.Timestamptz
+  status              UserStatus           @default(active)
+  lastLoginAt         DateTime?            @map("last_login_at") @db.Timestamptz
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  identities          AuthIdentity[]
+  sessions            Session[]
+  emailTokens         EmailToken[]
+  profile             UserProfile?
+  preferences         UserPreferences?
+  auditLogs           AuditLog[]
+  contacts            Contact[]
+  categories          CommitmentCategory[]
+  commitments         Commitment[]
 
   @@map("users")
 }
@@ -117,6 +124,10 @@ model UserPreferences {
   dateFormat            String    @default("DMY") @map("date_format") @db.VarChar(3)
   useCases              String[]  @default([]) @map("use_cases")
   onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz
+  notifyReminders       Boolean   @default(true) @map("notify_reminders")
+  notifyChanges         Boolean   @default(true) @map("notify_changes")
+  notifyPush            Boolean   @default(true) @map("notify_push")
+  notifyEmail           Boolean   @default(false) @map("notify_email")
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -195,6 +206,7 @@ model Contact {
   deletedAt    DateTime?               @map("deleted_at") @db.Timestamptz // kept so old commitments still name the person
   owner        User                    @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
   participants CommitmentParticipant[]
+  invitations  Invitation[]
 
   @@index([ownerUserId, displayName])
   @@map("contacts")
@@ -241,6 +253,11 @@ model Commitment {
   owner            User                    @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
   category         CommitmentCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   participants     CommitmentParticipant[]
+  members          CommitmentMember[]
+  invitations      Invitation[]
+  reminders        Reminder[]
+  evidence         CommitmentEvidence[]
+  notifications    Notification[]
   events           CommitmentEvent[]
   comments         CommitmentComment[]
   dependsOn        CommitmentDependency[]  @relation("dependent")
@@ -350,4 +367,134 @@ model AiUsage {
 
   @@id([userId, period])
   @@map("ai_usage")
+}
+
+// ---------- Phase 5: sharing, reminders, notifications, evidence ----------
+
+enum AccessLevel {
+  view
+  comment
+  edit
+}
+
+/// Another user who accepted an invitation. The owner is never a member of their own commitment.
+model CommitmentMember {
+  commitmentId String      @map("commitment_id") @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  access       AccessLevel
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  commitment   Commitment  @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([commitmentId, userId])
+  @@index([userId])
+  @@map("commitment_members")
+}
+
+/// Single-use link. Only the SHA-256 of the 256-bit token is stored.
+model Invitation {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  commitmentId     String      @map("commitment_id") @db.Uuid
+  inviterUserId    String      @map("inviter_user_id") @db.Uuid
+  contactId        String?     @map("contact_id") @db.Uuid
+  email            String?     @db.VarChar(254)
+  tokenHash        String      @unique @map("token_hash") @db.Char(64)
+  access           AccessLevel
+  expiresAt        DateTime    @map("expires_at") @db.Timestamptz(3)
+  acceptedByUserId String?     @map("accepted_by_user_id") @db.Uuid
+  acceptedAt       DateTime?   @map("accepted_at") @db.Timestamptz(3)
+  rejectedAt       DateTime?   @map("rejected_at") @db.Timestamptz(3)
+  revokedAt        DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  commitment       Commitment  @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  inviter          User        @relation("inviter", fields: [inviterUserId], references: [id], onDelete: Cascade)
+  acceptedBy       User?       @relation("acceptedBy", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+  contact          Contact?    @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([commitmentId])
+  @@map("invitations")
+}
+
+enum ReminderKind {
+  heads_up
+  overdue
+}
+
+/// Recomputed in the same transaction as any deadline, state or membership change.
+model Reminder {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  commitmentId String       @map("commitment_id") @db.Uuid
+  userId       String       @map("user_id") @db.Uuid
+  kind         ReminderKind
+  fireAt       DateTime     @map("fire_at") @db.Timestamptz(3)
+  sentAt       DateTime?    @map("sent_at") @db.Timestamptz(3)
+  commitment   Commitment   @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commitmentId, userId, kind])
+  @@index([fireAt])
+  @@map("reminders")
+}
+
+enum DevicePlatform {
+  ios
+  android
+}
+
+model NotificationDevice {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  platform   DevicePlatform
+  pushToken  String         @unique @map("push_token")
+  appVersion String?        @map("app_version") @db.VarChar(40)
+  disabledAt DateTime?      @map("disabled_at") @db.Timestamptz(3)
+  lastSeenAt DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notification_devices")
+}
+
+/// In-app inbox. Push and email are copies of these rows.
+model Notification {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  type         String      @db.VarChar(40)
+  commitmentId String?     @map("commitment_id") @db.Uuid
+  title        String
+  body         String
+  readAt       DateTime?   @map("read_at") @db.Timestamptz(3)
+  deliveredAt  DateTime?   @map("delivered_at") @db.Timestamptz(3) // push/email sent (or nothing to send)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commitment   Commitment? @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+enum EvidenceStatus {
+  awaiting_upload
+  scanning
+  clean
+  rejected
+}
+
+/// The object key is server-generated; files are only served when the scan says clean.
+model CommitmentEvidence {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  commitmentId String         @map("commitment_id") @db.Uuid
+  uploadedBy   String         @map("uploaded_by") @db.Uuid
+  objectKey    String         @unique @map("object_key")
+  fileName     String         @map("file_name") @db.VarChar(200)
+  mimeType     String         @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int            @map("size_bytes")
+  status       EvidenceStatus @default(awaiting_upload)
+  rejectReason String?        @map("reject_reason") @db.VarChar(100)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  commitment   Commitment     @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  uploader     User           @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@index([commitmentId])
+  @@map("commitment_evidence")
 }

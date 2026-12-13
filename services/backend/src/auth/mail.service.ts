@@ -12,7 +12,7 @@ export class MailService {
     this.transport = createTransport(config.SMTP_URL);
   }
 
-  private link(path: string, token: string) {
+  link(path: string, token: string) {
     return `${this.config.APP_LINK_BASE_URL}${path}?token=${encodeURIComponent(token)}`;
   }
 
@@ -52,5 +52,24 @@ export class MailService {
       `Use this link to choose a new password:\n\n${this.link('reset-password', token)}\n\nThis link expires in 1 hour and signs you out on all devices. If you did not ask for this, ignore this email.`,
       'password_reset',
     );
+  }
+
+  sendInvitation(to: string, inviter: string, title: string, link: string) {
+    this.send(
+      to,
+      `${inviter} shared a commitment with you on COMMIT`,
+      `${inviter} wants to keep track of this together:\n\n"${title}"\n\nOpen the invitation in the COMMIT app (you will be asked to sign in):\n\n${link}\n\nThe link works once and expires in 14 days. If you don't know ${inviter}, ignore this email.`,
+      'invitation',
+    );
+  }
+
+  /** Awaited by the worker, which retries failed deliveries on its next tick. */
+  sendNotification(to: string, title: string, body: string) {
+    return this.transport.sendMail({
+      from: this.config.EMAIL_FROM,
+      to,
+      subject: `COMMIT: ${title}`,
+      text: `${body}\n\nOpen COMMIT to see it. You can turn these emails off in Profile → Notifications.`,
+    });
   }
 }

@@ -59,7 +59,19 @@ export async function restoreSession() {
 
 export const signIn = save;
 
+/** An invitation link opened while signed out waits here until the user is in. */
+export const usePendingInvite = create<{ token?: string }>(() => ({}));
+
+/** This phone's push token, once registered, so sign-out can stop pushes to it. */
+export const pushState: { token?: string } = {};
+
 export async function signOut() {
+  if (pushState.token) {
+    // Best effort: a stale token is also disabled by the server when APNs/FCM reports it gone.
+    await api
+      .request('/devices', { method: 'DELETE', body: { pushToken: pushState.token } })
+      .catch(() => undefined);
+  }
   await api.request('/auth/logout', { method: 'POST' }); // throws if offline: caller shows the error
   await clear();
 }

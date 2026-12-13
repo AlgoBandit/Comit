@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { router, Tabs } from 'expo-router';
+import { type ComponentProps, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePush } from '../../push';
+import { usePendingInvite } from '../../session';
 import { colors } from '../../theme';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
@@ -15,6 +17,12 @@ const TABS: { name: string; label: string; icon: Icon }[] = [
 
 export default function TabsLayout() {
   const { t } = useTranslation();
+  usePush();
+  const pendingInvite = usePendingInvite((s) => s.token);
+  useEffect(() => {
+    // An invitation link opened before sign-in opens now.
+    if (pendingInvite) router.push(`/invite?token=${pendingInvite}`);
+  }, [pendingInvite]);
   return (
     <Tabs
       screenOptions={{

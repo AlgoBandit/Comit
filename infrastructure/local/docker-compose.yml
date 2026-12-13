@@ -21,5 +21,21 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+  # S3-compatible object storage for evidence files (AWS S3 in staging/production).
+  # SeaweedFS because MinIO no longer publishes images. Local only: no S3 auth configured.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: server -s3 -dir=/data -s3.port=8333 -ip.bind=0.0.0.0
+    ports: ['127.0.0.1:8333:8333']
+    volumes:
+      - s3data:/data
+  # Malware scanner the worker streams every uploaded file through (decision H).
+  clamav:
+    image: clamav/clamav-debian:stable # multi-arch (the alpine image has no arm64)
+    ports: ['127.0.0.1:3310:3310']
+    volumes:
+      - clamavdb:/var/lib/clamav
 volumes:
   pgdata:
+  s3data:
+  clamavdb:

@@ -1,3 +1,11 @@
+import { EvidenceController } from './evidence/evidence.controller.js';
+import { EvidenceService } from './evidence/evidence.service.js';
+import { Storage } from './evidence/storage.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
+import { PUSH_SENDER, ProviderPushSender } from './notifications/push.js';
+import { SharingController } from './sharing/sharing.controller.js';
+import { SharingService } from './sharing/sharing.service.js';
 import { AiController } from './ai/ai.controller.js';
 import { AI_PROVIDER, createAiProvider } from './ai/ai.provider.js';
 import { AiService } from './ai/ai.service.js';
@@ -86,6 +94,9 @@ export class AppModule {
         OverviewController,
         ContactsController,
         AiController,
+        SharingController,
+        NotificationsController,
+        EvidenceController,
         HealthController,
         OpenApiController,
       ],
@@ -97,6 +108,11 @@ export class AppModule {
         AuthService,
         CommitmentsService,
         AiService,
+        SharingService,
+        NotificationsService,
+        EvidenceService,
+        Storage,
+        { provide: PUSH_SENDER, useValue: new ProviderPushSender(config) },
         { provide: AI_PROVIDER, useValue: createAiProvider(config) },
         { provide: APP_GUARD, useClass: RateLimitGuard },
         { provide: APP_GUARD, useClass: AuthGuard },

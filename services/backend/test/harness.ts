@@ -6,6 +6,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AI_PROVIDER, type AiProvider } from '../src/ai/ai.provider.js';
 import { AppModule, configureApp } from '../src/app.module.js';
+import { PUSH_SENDER, type PushSender } from '../src/notifications/push.js';
 import { loadConfig } from '../src/config.js';
 import { PrismaService, RedisService } from '../src/infra.js';
 import { testEnv } from './env.js';
@@ -18,11 +19,12 @@ export let redis: RedisService;
 export const PASSWORD = 'correct horse battery';
 
 /** Starts the real app once per test file and resets Redis before each test. */
-export function useApp(opts: { aiProvider?: AiProvider } = {}) {
+export function useApp(opts: { aiProvider?: AiProvider; pushSender?: PushSender } = {}) {
   beforeAll(async () => {
     const builder = Test.createTestingModule({ imports: [AppModule.forRoot(loadConfig())] });
     // Tests never call the paid AI vendor; a scripted stand-in replaces it where a test asks for one.
     if (opts.aiProvider) builder.overrideProvider(AI_PROVIDER).useValue(opts.aiProvider);
+    if (opts.pushSender) builder.overrideProvider(PUSH_SENDER).useValue(opts.pushSender);
     const moduleRef = await builder.compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
     configureApp(app, 1);
@@ -47,6 +49,12 @@ export const api = (ip = '10.0.0.1') => ({
   patch: (path: string, body: object, token: string) =>
     request(http)
       .patch(`/api/v1${path}`)
+      .set('X-Forwarded-For', ip)
+      .set('Authorization', `Bearer ${token}`)
+      .send(body),
+  put: (path: string, body: object, token: string) =>
+    request(http)
+      .put(`/api/v1${path}`)
       .set('X-Forwarded-For', ip)
       .set('Authorization', `Bearer ${token}`)
       .send(body),
