@@ -1,5 +1,6 @@
 import type { Me } from '@commit/core';
 import { useMutation } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch, View } from 'react-native';
@@ -10,7 +11,13 @@ import {
   type UseCase,
   UseCasePicker,
 } from '../prefs';
-import { useMe, useNotificationPrefs, useUpdateMe, useUpdateNotificationPrefs } from '../queries';
+import {
+  useMe,
+  useNotificationPrefs,
+  useSubscription,
+  useUpdateMe,
+  useUpdateNotificationPrefs,
+} from '../queries';
 import { signOut } from '../session';
 import { colors, space } from '../theme';
 import { Button, ErrorMessage, Field, Notice, Screen, T } from '../ui';
@@ -53,6 +60,7 @@ function ProfileForm({ me }: { me: Me }) {
           update.mutate({ displayName: displayName.trim(), timezone, dateFormat, useCases })
         }
       />
+      <PlanButton />
       <NotificationSettings />
       <ErrorMessage error={logout.error} />
       <Button
@@ -87,5 +95,17 @@ function NotificationSettings() {
       ))}
       <ErrorMessage error={update.error} />
     </View>
+  );
+}
+
+function PlanButton() {
+  const { t } = useTranslation();
+  const plan = useSubscription().data?.plan;
+  return (
+    <Button
+      variant="secondary"
+      label={plan ? t('plans.yourPlan', { plan: t(`plans.name.${plan}`) }) : t('plans.title')}
+      onPress={() => router.push('/plans')}
+    />
   );
 }

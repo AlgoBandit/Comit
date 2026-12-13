@@ -6,7 +6,6 @@ import {
   type Invitation,
   type InvitationPreview,
   localDate,
-  PLAN_LIMITS,
   type Sharing,
 } from '@commit/core';
 import { Injectable } from '@nestjs/common';
@@ -14,6 +13,7 @@ import { MailService } from '../auth/mail.service.js';
 import { CommitmentsService } from '../commitments/commitments.service.js';
 import { ApiError } from '../common/http.js';
 import type { Invitation as InvitationRow, Prisma } from '../generated/prisma/client.js';
+import { countShared, limitsOf, sharedWhere } from '../billing/entitlements.js';
 import { PrismaService } from '../infra.js';
 import { deadlineOf, displayName, syncReminders } from '../notifications/notify.js';
 
@@ -21,10 +21,6 @@ type Tx = Prisma.TransactionClient;
 const TTL_MS = 14 * 86_400_000;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const PENDING = { acceptedAt: null, rejectedAt: null, revokedAt: null } as const;
-const ACTIVE = {
-  agreementState: { not: 'cancelled' },
-  fulfillmentState: { not: 'completed' },
-} as const;
 
 function status(i: InvitationRow, now = new Date()): Invitation['status'] {
   if (i.acceptedAt) return 'accepted';
@@ -125,21 +121,12 @@ export class SharingService {
     return { ...this.dto(created.inv, created.contactName), link };
   }
 
-  /** Free plan: 5 active shared commitments. Counting is under the owner's lock. */
+  /** Plan limit on active shared commitments (Free: 5). Counting is under the owner's lock. */
   private async checkSharedLimit(tx: Tx, userId: string, commitmentId: string) {
-    const sharedWhere = {
-      OR: [
-        { members: { some: {} } },
-        { invitations: { some: { ...PENDING, expiresAt: { gt: new Date() } } } },
-      ],
-    };
-    const already = await tx.commitment.count({ where: { id: commitmentId, ...sharedWhere } });
+    const already = await tx.commitment.count({ where: { id: commitmentId, ...sharedWhere() } });
     if (already) return;
-    // shortcut: everyone is on Free until subscriptions (Phase 6).
-    const limit = PLAN_LIMITS.free.activeSharedCommitments;
-    const shared = await tx.commitment.count({
-      where: { ownerUserId: userId, archivedAt: null, ...ACTIVE, ...sharedWhere },
-    });
+    const limit = (await limitsOf(tx, userId)).activeSharedCommitments;
+    const shared = await countShared(tx, userId);
     if (shared >= limit)
       throw new ApiError(
         403,

@@ -16,4 +16,7 @@ export const testEnv = {
   S3_ACCESS_KEY_ID: 'local',
   S3_SECRET_ACCESS_KEY: 'local',
   CLAMAV_HOST: process.env.TEST_CLAMAV_HOST ?? '127.0.0.1',
+  // Not real keys: the billing tests replace the RevenueCat client with a stand-in.
+  REVENUECAT_SECRET_API_KEY: 'sk_not_a_real_key',
+  REVENUECAT_WEBHOOK_AUTH: 'Bearer test-webhook-secret-0123456789abcdef',
 };

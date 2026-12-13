@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { type ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -164,6 +165,9 @@ export function ErrorMessage({ error }: { error: unknown }) {
   return (
     <View accessibilityRole="alert" style={styles.errorBox}>
       <T style={{ color: colors.error }}>{t(key, { defaultValue: t('errors.unknown') })}</T>
+      {code.startsWith('PLAN_LIMIT_') ? (
+        <Button variant="link" label={t('plans.see')} onPress={() => router.push('/plans')} />
+      ) : null}
     </View>
   );
 }

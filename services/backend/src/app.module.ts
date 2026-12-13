@@ -1,3 +1,6 @@
+import { BillingController } from './billing/billing.controller.js';
+import { BillingService } from './billing/billing.service.js';
+import { REVENUECAT, revenueCatFrom } from './billing/revenuecat.js';
 import { EvidenceController } from './evidence/evidence.controller.js';
 import { EvidenceService } from './evidence/evidence.service.js';
 import { Storage } from './evidence/storage.js';
@@ -94,6 +97,7 @@ export class AppModule {
         OverviewController,
         ContactsController,
         AiController,
+        BillingController,
         SharingController,
         NotificationsController,
         EvidenceController,
@@ -113,6 +117,8 @@ export class AppModule {
         EvidenceService,
         Storage,
         { provide: PUSH_SENDER, useValue: new ProviderPushSender(config) },
+        BillingService,
+        { provide: REVENUECAT, useValue: revenueCatFrom(config) },
         { provide: AI_PROVIDER, useValue: createAiProvider(config) },
         { provide: APP_GUARD, useClass: RateLimitGuard },
         { provide: APP_GUARD, useClass: AuthGuard },

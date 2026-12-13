@@ -7,3 +7,4 @@ export * from './validation/user.js';
 export * from './validation/commitment.js';
 export * from './validation/ai.js';
 export * from './validation/sharing.js';
+export * from './validation/billing.js';

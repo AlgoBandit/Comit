@@ -76,6 +76,7 @@ function RootNavigator() {
         <Stack.Screen name="contact/[id]" options={{ ...header, title: '' }} />
         <Stack.Screen name="invite" options={{ ...header, title: t('invite.screen') }} />
         <Stack.Screen name="inbox" options={{ ...header, title: t('inbox.title') }} />
+        <Stack.Screen name="plans" options={{ ...header, title: t('plans.title') }} />
       </Stack.Protected>
     </Stack>
   );

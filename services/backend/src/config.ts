@@ -16,6 +16,9 @@ const schema = z
     // Both or neither. Without them AI features answer 503 AI_UNAVAILABLE; nothing is faked.
     OPENAI_API_KEY: z.string().min(20).optional(),
     OPENAI_MODEL: z.string().min(1).optional(),
+    // Billing (RevenueCat). Set both or neither; without them purchases can't be confirmed (503).
+    REVENUECAT_SECRET_API_KEY: z.string().min(10).optional(),
+    REVENUECAT_WEBHOOK_AUTH: z.string().min(32).optional(), // the exact Authorization header RevenueCat sends
     // Push. Each platform is used only when its keys are set; nothing else changes without them.
     APNS_KEY_ID: z.string().length(10).optional(),
     APNS_TEAM_ID: z.string().length(10).optional(),
@@ -36,6 +39,10 @@ const schema = z
   .refine((c) => !c.OPENAI_API_KEY === !c.OPENAI_MODEL, {
     path: ['OPENAI_MODEL'],
     message: 'Set OPENAI_API_KEY and OPENAI_MODEL together',
+  })
+  .refine((c) => !c.REVENUECAT_SECRET_API_KEY === !c.REVENUECAT_WEBHOOK_AUTH, {
+    path: ['REVENUECAT_WEBHOOK_AUTH'],
+    message: 'Set REVENUECAT_SECRET_API_KEY and REVENUECAT_WEBHOOK_AUTH together',
   });
 
 export type Config = z.infer<typeof schema>;

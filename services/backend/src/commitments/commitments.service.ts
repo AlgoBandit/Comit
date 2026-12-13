@@ -15,7 +15,6 @@ import {
   isActive,
   type Party,
   type PartyRef,
-  PLAN_LIMITS,
   sumByCurrency,
   type TimelineQuery,
   type UpdateCommitment,
@@ -24,6 +23,7 @@ import {
 } from '@commit/core';
 import { ApiError } from '../common/http.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { countActive, limitsOf } from '../billing/entitlements.js';
 import { Storage } from '../evidence/storage.js';
 import { PrismaService } from '../infra.js';
 import { deadlineOf, notifyOthers, syncReminders } from '../notifications/notify.js';
@@ -606,9 +606,8 @@ export class CommitmentsService {
   }
 
   private async checkActiveLimit(tx: Tx, userId: string) {
-    // shortcut: everyone is on Free until subscriptions arrive in Phase 6, which replaces this lookup.
-    const limit = PLAN_LIMITS.free.activeCommitments;
-    const active = await tx.commitment.count({ where: { ownerUserId: userId, ...ACTIVE } });
+    const limit = (await limitsOf(tx, userId)).activeCommitments;
+    const active = await countActive(tx, userId);
     if (active >= limit) {
       throw new ApiError(
         403,

@@ -6,9 +6,9 @@ import {
   checkSuggestion,
   commitmentListQuerySchema,
   localDate,
-  PLAN_LIMITS,
   type Suggestion,
 } from '@commit/core';
+import { aiPeriod, limitsOf } from '../billing/entitlements.js';
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -20,7 +20,7 @@ import { PrismaService } from '../infra.js';
 import { AI_PROVIDER, type AiProvider, type AssistantTool } from './ai.provider.js';
 
 export const CAPTURE_QUEUE = 'capture';
-const period = (at = new Date()) => at.toISOString().slice(0, 7);
+const period = aiPeriod;
 const unavailable = () =>
   new ApiError(503, 'AI_UNAVAILABLE', 'AI features are not configured on this server');
 
@@ -55,7 +55,7 @@ export class AiService implements OnModuleDestroy {
     return {
       period: period(),
       used: row?.ops ?? 0,
-      limit: PLAN_LIMITS.free.aiOpsPerMonth, // shortcut: everyone is Free until subscriptions (Phase 6)
+      limit: (await limitsOf(this.prisma, userId)).aiOpsPerMonth,
       available: this.ai !== null,
     };
   }
@@ -63,7 +63,7 @@ export class AiService implements OnModuleDestroy {
   /** Atomic: two parallel requests can never both take the last operation. */
   private async reserve(userId: string): Promise<string> {
     const p = period();
-    const limit = PLAN_LIMITS.free.aiOpsPerMonth;
+    const limit = (await limitsOf(this.prisma, userId)).aiOpsPerMonth;
     const rows = await this.prisma.$queryRaw<{ ops: number }[]>`
       INSERT INTO ai_usage (user_id, period, ops) VALUES (${userId}::uuid, ${p}, 1)
       ON CONFLICT (user_id, period) DO UPDATE SET ops = ai_usage.ops + 1 WHERE ai_usage.ops < ${limit}

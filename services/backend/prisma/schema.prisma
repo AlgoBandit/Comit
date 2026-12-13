@@ -38,6 +38,7 @@ model User {
   devices             NotificationDevice[]
   notifications       Notification[]
   evidence            CommitmentEvidence[]
+  subscription        Subscription?
   id                  String               @id @default(uuid(7)) @db.Uuid
   email               String?              @unique // stored lowercase (CHECK in migration)
   emailVerifiedAt     DateTime?            @map("email_verified_at") @db.Timestamptz
@@ -497,4 +498,37 @@ model CommitmentEvidence {
 
   @@index([commitmentId])
   @@map("commitment_evidence")
+}
+
+/// The user's store subscription as last read from RevenueCat (the source of truth). One row per user.
+/// The effective plan is worked out at read time, so an expiry takes effect even without a webhook.
+model Subscription {
+  userId               String    @id @map("user_id") @db.Uuid
+  plan                 String    @db.VarChar(20) // plus | premium (CHECK in migration)
+  productId            String    @map("product_id") @db.VarChar(200)
+  store                String    @db.VarChar(40)
+  expiresAt            DateTime? @map("expires_at") @db.Timestamptz // null = never expires
+  gracePeriodExpiresAt DateTime? @map("grace_period_expires_at") @db.Timestamptz
+  willRenew            Boolean   @map("will_renew")
+  billingIssue         Boolean   @map("billing_issue")
+  isSandbox            Boolean   @map("is_sandbox")
+  managementUrl        String?   @map("management_url") @db.VarChar(500)
+  syncedAt             DateTime  @map("synced_at") @db.Timestamptz
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+/// Every RevenueCat webhook, kept once (idempotent on its event id). Events only trigger a re-fetch.
+model BillingEvent {
+  id          String    @id @db.VarChar(100)
+  type        String    @db.VarChar(60)
+  appUserId   String    @map("app_user_id") @db.VarChar(200)
+  userId      String?   @map("user_id") @db.Uuid
+  known       Boolean
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz
+  processedAt DateTime? @map("processed_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("billing_events")
 }

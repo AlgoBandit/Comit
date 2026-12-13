@@ -147,9 +147,9 @@ GET `/timeline?contactId&type&from&to&limit&cursor` → events on my commitments
 
 Reminders: heads-up at 09:00 local on the due date (1 h before a timed deadline) and overdue at 09:00 local the next day (at the deadline for timed), for the owner and members. The worker's one-minute tick turns due reminders into inbox rows and sends push/email by preference. Push payload: `{aps: {alert: {title, body}}, commitmentId}`.
 
-### Subscriptions
+### Subscriptions — ✅ implemented in Phase 6 (real RevenueCat calls unverified: no keys)
 
-GET `/subscriptions` (current status, renewal, provider, management URL), GET `/subscriptions/entitlements`, GET `/subscriptions/usage`, POST `/subscriptions/restore` (asks backend to re-sync from RevenueCat; client restore via SDK first), POST `/subscriptions/webhooks/revenuecat` _(public, auth header secret, constant-time compare)_.
+GET `/subscriptions` → `{plan, status: active|cancelled|billing_issue|none, expiresAt, store, managementUrl, billingAvailable}`. GET `/subscriptions/usage` → `{plan, limits, used}` (active commitments, AI ops this UTC month, shared commitments, storage bytes). POST `/subscriptions/restore` (200, 20/hour): the server re-reads the user from RevenueCat and stores what is live; the app calls it after a purchase or an SDK restore; 503 `BILLING_UNAVAILABLE` without a key. POST `/subscriptions/webhooks/revenuecat` _(public; `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`, compared in constant time; idempotent on `event.id`; the event only triggers a re-read)_ → `{received: true}`; 401 bad secret, 400 not an event. The client never sends a plan, price or entitlement. Limit errors keep their codes (`PLAN_LIMIT_ACTIVE_COMMITMENTS`, `PLAN_LIMIT_AI_OPS`, `PLAN_LIMIT_SHARED`, `PLAN_LIMIT_STORAGE`), now against the user's plan.
 
 ### Workspaces / organizations (built behind feature flags, launched later)
 
