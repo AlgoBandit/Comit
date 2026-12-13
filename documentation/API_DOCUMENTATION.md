@@ -45,9 +45,13 @@ Tokens: `{ accessToken, accessTokenExpiresIn (seconds), refreshToken }`, both op
 | DELETE /auth/sessions/:id _(auth)_         | → 204 · 404 if not one of your active sessions                                                                                                                                                                                                                                                  |
 | POST /auth/oauth/apple, /auth/oauth/google | ⬜ Phase 2: {idToken, nonce} → tokens; links to an existing account by verified email only                                                                                                                                                                                                      |
 
+### Meta
+
+GET `/openapi.json` ✅ public; OpenAPI 3.1 built from the shared Zod schemas. A test keeps it in step with the controllers.
+
 ### Users
 
-GET `/users/me` ✅ (implemented: id, email, emailVerified, displayName, locale, timezone, createdAt); PATCH `/users/me` (Phase 2), GET/PATCH `/users/me/preferences`, POST `/users/me/export` → 202 job, GET `/users/me/export/:jobId`, POST `/users/me/delete` {confirmation:"DELETE", password|reauthToken} → 202 (grace period, cancellable), DELETE `/users/me/delete` (cancel).
+GET `/users/me` ✅ (id, email, emailVerified, displayName, locale, timezone, dateFormat, useCases, onboardingCompleted, createdAt); PATCH `/users/me` ✅ {displayName?, locale?, timezone?, dateFormat?, useCases?, onboardingCompleted?: true} — at least one field; preferences live here too (no separate `/users/me/preferences`); POST `/users/me/export` → 202 job, GET `/users/me/export/:jobId`, POST `/users/me/delete` {confirmation:"DELETE", password|reauthToken} → 202 (grace period, cancellable), DELETE `/users/me/delete` (cancel).
 
 ### Commitments
 

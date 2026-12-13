@@ -14,31 +14,11 @@ import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { MailService } from './auth/mail.service.js';
 import { AuthGuard, RateLimitGuard } from './common/guards.js';
-import { AllExceptionsFilter, type AuthContext, CurrentAuth, Public } from './common/http.js';
+import { AllExceptionsFilter, Public } from './common/http.js';
 import { CONFIG, type Config } from './config.js';
+import { OpenApiController } from './openapi.js';
+import { UsersController } from './users.controller.js';
 import { PrismaService, RedisService } from './infra.js';
-
-@Controller('users')
-class UsersController {
-  constructor(private readonly prisma: PrismaService) {}
-
-  @Get('me')
-  async me(@CurrentAuth() auth: AuthContext) {
-    const u = await this.prisma.user.findUniqueOrThrow({
-      where: { id: auth.userId },
-      include: { profile: true, preferences: true },
-    });
-    return {
-      id: u.id,
-      email: u.email,
-      emailVerified: u.emailVerifiedAt !== null,
-      displayName: u.profile?.displayName ?? null,
-      locale: u.preferences?.locale ?? 'en',
-      timezone: u.preferences?.timezone ?? 'UTC',
-      createdAt: u.createdAt,
-    };
-  }
-}
 
 @Controller('health')
 class HealthController {
@@ -93,7 +73,7 @@ export class AppModule {
           },
         }),
       ],
-      controllers: [AuthController, UsersController, HealthController],
+      controllers: [AuthController, UsersController, HealthController, OpenApiController],
       providers: [
         { provide: CONFIG, useValue: config },
         PrismaService,

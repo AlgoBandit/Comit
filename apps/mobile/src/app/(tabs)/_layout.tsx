@@ -1,0 +1,46 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Tabs } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
+import { colors } from '../../theme';
+
+type Icon = ComponentProps<typeof Ionicons>['name'];
+const TABS: { name: string; label: string; icon: Icon }[] = [
+  { name: 'index', label: 'tabs.home', icon: 'home-outline' },
+  { name: 'commitments', label: 'tabs.commitments', icon: 'checkmark-done-outline' },
+  { name: 'people', label: 'tabs.people', icon: 'people-outline' },
+  { name: 'assistant', label: 'tabs.assistant', icon: 'sparkles-outline' },
+  { name: 'timeline', label: 'tabs.timeline', icon: 'time-outline' },
+];
+
+export default function TabsLayout() {
+  const { t } = useTranslation();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarActiveTintColor: colors.accentSoft,
+        tabBarInactiveTintColor: colors.textMuted,
+      }}
+    >
+      {TABS.map((tab) => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: t(tab.label),
+            tabBarIcon: ({ focused, size }) => (
+              <Ionicons
+                name={tab.icon}
+                size={size}
+                color={focused ? colors.accentSoft : colors.textMuted}
+              />
+            ),
+          }}
+        />
+      ))}
+    </Tabs>
+  );
+}

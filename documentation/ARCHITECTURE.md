@@ -71,7 +71,7 @@ One API process and one worker process built from the same codebase (`services/a
 /documentation        All docs
 ```
 
-npm workspaces. Phase 1 merged the planned `domain`, `validation` and `db` packages into `packages/core` and `services/backend`, and API + worker into one backend package: fewer packages to configure, same separation of code. Business rules live once in `packages/core`; the backend uses them for decisions, the mobile app only for display. The typed API client is generated in Phase 2 together with the OpenAPI document.
+npm workspaces. Phase 1 merged the planned `domain`, `validation` and `db` packages into `packages/core` and `services/backend`, and API + worker into one backend package: fewer packages to configure, same separation of code. Business rules live once in `packages/core`; the backend uses them for decisions, the mobile app only for display. Phase 2 serves an OpenAPI document built from the same Zod schemas; the mobile API client is hand-written and typed by those schemas (no code generation). Phase 2 runs in Expo Go; a dev build (EAS or local Xcode + CocoaPods) is needed once native modules arrive in Phase 4.
 
 ## 4. Technology decisions
 

@@ -2,7 +2,7 @@
 
 Personal commitment management: capture, track and fulfil promises between you and other people. iOS + Android (Expo/React Native), NestJS + PostgreSQL backend, AI-assisted capture, admin web dashboard.
 
-**Status: Phase 1: backend foundation and email/password auth.** No mobile app yet. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
+**Status: Phase 2: mobile app foundation** (auth, onboarding, profile, Home shell) on top of the Phase 1 backend. Commitments arrive in Phase 3. See [documentation/IMPLEMENTATION_STATUS.md](documentation/IMPLEMENTATION_STATUS.md).
 
 ## Local development
 
@@ -17,6 +17,15 @@ npm run build && npm start -w @commit/backend   # API on http://localhost:3000/a
 ```
 
 Emails (verification, password reset) land in Mailpit: http://localhost:8025.
+
+Mobile app (iOS Simulator with Expo Go):
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env.local
+npm run ios -w @commit/mobile
+```
+
+To open emailed links in Expo Go, set `APP_LINK_BASE_URL=exp://127.0.0.1:8081/--/` in `services/backend/.env` and restart the API.
 
 Checks (same as CI): `npm run format:check && npm run lint && npm run typecheck && npm test`. Tests need the Docker services running; they use the `commit_test` database and Redis db 1.
 

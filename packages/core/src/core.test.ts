@@ -123,3 +123,18 @@ describe('auth validation', () => {
     expect(registerSchema.safeParse({ ...base, password: 'x'.repeat(201) }).success).toBe(false);
   });
 });
+
+describe('display helpers', () => {
+  it('localHour follows the zone, including across midnight', async () => {
+    const { localHour } = await import('./index.js');
+    const t = new Date('2026-03-29T21:30:00Z');
+    expect(localHour(t, 'UTC')).toBe(21);
+    expect(localHour(t, 'Asia/Jerusalem')).toBe(0);
+  });
+  it('formatDateOnly orders parts', async () => {
+    const { formatDateOnly } = await import('./index.js');
+    expect(formatDateOnly('2026-12-31', 'DMY')).toBe('31/12/2026');
+    expect(formatDateOnly('2026-12-31', 'MDY')).toBe('12/31/2026');
+    expect(formatDateOnly('2026-12-31', 'YMD')).toBe('2026-12-31');
+  });
+});

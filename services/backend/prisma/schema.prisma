@@ -29,13 +29,13 @@ enum EmailTokenPurpose {
 }
 
 model User {
-  id              String       @id @default(uuid(7)) @db.Uuid
-  email           String?      @unique // stored lowercase (CHECK in migration)
-  emailVerifiedAt DateTime?    @map("email_verified_at") @db.Timestamptz
-  status          UserStatus   @default(active)
-  lastLoginAt     DateTime?    @map("last_login_at") @db.Timestamptz
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  id              String           @id @default(uuid(7)) @db.Uuid
+  email           String?          @unique // stored lowercase (CHECK in migration)
+  emailVerifiedAt DateTime?        @map("email_verified_at") @db.Timestamptz
+  status          UserStatus       @default(active)
+  lastLoginAt     DateTime?        @map("last_login_at") @db.Timestamptz
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   identities      AuthIdentity[]
   sessions        Session[]
   emailTokens     EmailToken[]
@@ -63,20 +63,20 @@ model AuthIdentity {
 
 /// One row per signed-in device. Opaque tokens; only SHA-256 hashes are stored.
 model Session {
-  id                    String    @id @default(uuid(7)) @db.Uuid
-  userId                String    @map("user_id") @db.Uuid
-  accessTokenHash       String    @unique @map("access_token_hash")
-  accessExpiresAt       DateTime  @map("access_expires_at") @db.Timestamptz
-  refreshTokenHash      String    @unique @map("refresh_token_hash")
-  previousRefreshHash   String?   @unique @map("previous_refresh_hash") // reuse detection
-  refreshExpiresAt      DateTime  @map("refresh_expires_at") @db.Timestamptz
-  absoluteExpiresAt     DateTime  @map("absolute_expires_at") @db.Timestamptz
-  deviceLabel           String?   @map("device_label") @db.VarChar(200)
-  lastUsedAt            DateTime  @default(now()) @map("last_used_at") @db.Timestamptz
-  revokedAt             DateTime? @map("revoked_at") @db.Timestamptz
-  revokeReason          String?   @map("revoke_reason") @db.VarChar(40)
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  accessTokenHash     String    @unique @map("access_token_hash")
+  accessExpiresAt     DateTime  @map("access_expires_at") @db.Timestamptz
+  refreshTokenHash    String    @unique @map("refresh_token_hash")
+  previousRefreshHash String?   @unique @map("previous_refresh_hash") // reuse detection
+  refreshExpiresAt    DateTime  @map("refresh_expires_at") @db.Timestamptz
+  absoluteExpiresAt   DateTime  @map("absolute_expires_at") @db.Timestamptz
+  deviceLabel         String?   @map("device_label") @db.VarChar(200)
+  lastUsedAt          DateTime  @default(now()) @map("last_used_at") @db.Timestamptz
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz
+  revokeReason        String?   @map("revoke_reason") @db.VarChar(40)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sessions")
@@ -106,24 +106,27 @@ model UserProfile {
 }
 
 model UserPreferences {
-  userId    String   @id @map("user_id") @db.Uuid
-  locale    String   @default("en") @db.VarChar(20)
-  timezone  String   @default("UTC") @db.VarChar(64)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String    @id @map("user_id") @db.Uuid
+  locale                String    @default("en") @db.VarChar(20)
+  timezone              String    @default("UTC") @db.VarChar(64)
+  dateFormat            String    @default("DMY") @map("date_format") @db.VarChar(3)
+  useCases              String[]  @default([]) @map("use_cases")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_preferences")
 }
 
 /// User-side security events. No commitment content, no passwords, no tokens.
 model AuditLog {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  userId     String?  @map("user_id") @db.Uuid
-  type       String   @db.VarChar(60)
-  ip         String?  @db.VarChar(64)
-  metadata   Json?
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  type      String   @db.VarChar(60)
+  ip        String?  @db.VarChar(64)
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
   @@index([type, createdAt])

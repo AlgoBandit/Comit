@@ -7,6 +7,7 @@ export default tseslint.config(
       '**/coverage/**',
       'services/backend/src/generated/**',
       'graphify-out/**',
+      'apps/mobile/.expo/**',
     ],
   },
   ...tseslint.configs.recommended,

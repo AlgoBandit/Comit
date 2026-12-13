@@ -1,0 +1,121 @@
+{
+  "common": {
+    "continue": "Continue",
+    "back": "Back",
+    "skip": "Skip",
+    "save": "Save",
+    "retry": "Try again",
+    "email": "Email",
+    "password": "Password",
+    "loading": "Loading…"
+  },
+  "errors": {
+    "NETWORK_ERROR": "Can't reach COMMIT. Check your connection and try again.",
+    "INVALID_CREDENTIALS": "Email or password is incorrect.",
+    "EMAIL_NOT_VERIFIED": "Verify your email address first. Check your inbox for the link.",
+    "TOO_MANY_ATTEMPTS": "Too many failed sign-in attempts. Try again in 15 minutes or reset your password.",
+    "RATE_LIMITED": "Too many requests. Wait a minute and try again.",
+    "INVALID_TOKEN": "This link is invalid or has expired.",
+    "ACCOUNT_UNAVAILABLE": "This account is not active. Contact support.",
+    "VALIDATION_FAILED": "Some details are not valid. Check the form and try again.",
+    "INVALID_REFRESH_TOKEN": "Your session has ended. Please sign in again.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "validation": {
+    "email": "Enter a valid email address.",
+    "passwordLength": "Use at least 10 characters.",
+    "required": "Required."
+  },
+  "welcome": {
+    "tagline": "Never lose a promise.",
+    "body": "Keep track of what you promised others and what others promised you — deadlines, money, deliveries and favours — in one place.",
+    "createAccount": "Create account",
+    "signIn": "I already have an account"
+  },
+  "register": {
+    "title": "Create your account",
+    "name": "Your name",
+    "passwordHint": "At least 10 characters. A short sentence works well.",
+    "submit": "Create account"
+  },
+  "checkEmail": {
+    "title": "Check your email",
+    "body": "If {{email}} can be used for COMMIT, we sent it a link. Open it on this phone to finish.",
+    "resend": "Send the link again",
+    "resent": "If the account still needs verifying, a new link is on its way.",
+    "toSignIn": "Back to sign in"
+  },
+  "verify": {
+    "working": "Verifying your email…",
+    "failedTitle": "We couldn't verify your email",
+    "toStart": "Back to start"
+  },
+  "login": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "forgot": "Forgot password?",
+    "resendVerification": "Send verification link again"
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "body": "Enter your email. If it belongs to an account, we'll send a reset link.",
+    "submit": "Send reset link",
+    "sent": "If an account uses that email, a reset link is on its way. It expires in 1 hour."
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "newPassword": "New password",
+    "submit": "Set new password",
+    "done": "Password changed. You've been signed out on all devices.",
+    "toSignIn": "Sign in"
+  },
+  "onboarding": {
+    "step": "Step {{current}} of {{total}}",
+    "nameTitle": "What should we call you?",
+    "prefsTitle": "Your time and language",
+    "prefsBody": "Deadlines and reminders use your time zone.",
+    "language": "Language",
+    "english": "English",
+    "moreLanguages": "More languages are coming.",
+    "timezone": "Time zone",
+    "timezoneSearch": "Search time zones",
+    "dateFormat": "Date format",
+    "useCasesTitle": "What will you use COMMIT for?",
+    "useCasesBody": "Optional. This helps us show you the right things first.",
+    "finish": "Finish"
+  },
+  "useCases": {
+    "personal": "Personal",
+    "family": "Family",
+    "work": "Work",
+    "business": "Business",
+    "financial": "Money owed and lent",
+    "other": "Something else"
+  },
+  "tabs": {
+    "home": "Home",
+    "commitments": "Commitments",
+    "people": "People",
+    "assistant": "Assistant",
+    "timeline": "Timeline"
+  },
+  "home": {
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}",
+    "today": "Today is {{date}}",
+    "emptyTitle": "No commitments yet",
+    "emptyBody": "Creating and tracking commitments arrives in the next update. Your account and preferences are ready.",
+    "profile": "Profile and settings"
+  },
+  "notYet": {
+    "title": "Not available yet",
+    "body": "This section is being built and will appear in a future update."
+  },
+  "profile": {
+    "title": "Profile",
+    "saved": "Saved.",
+    "signOut": "Sign out",
+    "signedOutFailed": "Couldn't reach COMMIT to sign out. Check your connection and try again."
+  }
+}

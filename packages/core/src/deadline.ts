@@ -44,3 +44,20 @@ export function deadlineCondition(
   if (deadline.at.getTime() <= now.getTime()) return 'overdue';
   return localDate(deadline.at, viewerTz) === localDate(now, viewerTz) ? 'due_today' : 'upcoming';
 }
+
+/** Hour of day (0–23) of an instant in a time zone. */
+export function localHour(instant: Date, tz: string): number {
+  const h = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour: 'numeric',
+    hourCycle: 'h23',
+  }).format(instant);
+  return Number(h);
+}
+
+/** Formats a YYYY-MM-DD date in the user's chosen order (DMY → 31/12/2026). */
+export function formatDateOnly(ymd: string, format: 'DMY' | 'MDY' | 'YMD'): string {
+  const [y, m, d] = ymd.split('-');
+  if (format === 'YMD') return `${y}-${m}-${d}`;
+  return format === 'DMY' ? `${d}/${m}/${y}` : `${m}/${d}/${y}`;
+}

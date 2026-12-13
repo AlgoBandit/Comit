@@ -29,8 +29,22 @@ export const resendVerificationSchema = z.strictObject({ email: emailSchema });
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export interface AuthTokens {
-  accessToken: string;
-  accessTokenExpiresIn: number;
-  refreshToken: string;
-}
+export const authTokensSchema = z.object({
+  accessToken: z.string(),
+  accessTokenExpiresIn: z.number().int().describe('seconds'),
+  refreshToken: z.string(),
+});
+export type AuthTokens = z.infer<typeof authTokensSchema>;
+
+export const sessionListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      deviceLabel: z.string().nullable(),
+      createdAt: z.iso.datetime(),
+      lastUsedAt: z.iso.datetime(),
+      current: z.boolean(),
+    }),
+  ),
+});
+export const messageSchema = z.object({ message: z.string() });

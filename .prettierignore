@@ -4,3 +4,5 @@ services/backend/src/generated
 services/backend/prisma/migrations
 package-lock.json
 graphify-out
+apps/mobile/.expo
+apps/mobile/expo-env.d.ts

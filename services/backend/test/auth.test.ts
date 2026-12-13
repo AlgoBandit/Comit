@@ -272,6 +272,74 @@ describe('password reset', () => {
   });
 });
 
+describe('profile and preferences', () => {
+  const patch = (body: object, token: string) =>
+    request(http)
+      .patch('/api/v1/users/me')
+      .set('X-Forwarded-For', '10.0.0.1')
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+
+  it('starts with defaults, updates fields, and records onboarding completion once', async () => {
+    const { tokens } = await registeredAndVerified();
+    const before = (await api().get('/users/me', tokens.accessToken).expect(200)).body;
+    expect(before).toMatchObject({
+      locale: 'en',
+      timezone: 'UTC',
+      dateFormat: 'DMY',
+      useCases: [],
+      onboardingCompleted: false,
+    });
+
+    const after = (
+      await patch(
+        {
+          displayName: '  Noor ',
+          timezone: 'Asia/Jerusalem',
+          dateFormat: 'YMD',
+          useCases: ['family', 'work'],
+          onboardingCompleted: true,
+        },
+        tokens.accessToken,
+      ).expect(200)
+    ).body;
+    expect(after).toMatchObject({
+      displayName: 'Noor',
+      timezone: 'Asia/Jerusalem',
+      dateFormat: 'YMD',
+      useCases: ['family', 'work'],
+      onboardingCompleted: true,
+    });
+
+    const row1 = await prisma.userPreferences.findFirstOrThrow({
+      where: { user: { id: after.id } },
+    });
+    await patch({ onboardingCompleted: true }, tokens.accessToken).expect(200);
+    const row2 = await prisma.userPreferences.findFirstOrThrow({
+      where: { user: { id: after.id } },
+    });
+    expect(row2.onboardingCompletedAt).toEqual(row1.onboardingCompletedAt);
+  });
+
+  it('rejects invalid values, empty updates and fields the client may not set', async () => {
+    const { tokens } = await registeredAndVerified();
+    for (const body of [
+      { timezone: 'Mars/Base' },
+      { locale: 'xx' },
+      { dateFormat: 'DD/MM' },
+      { useCases: ['spying'] },
+      { onboardingCompleted: false },
+      { email: 'new@example.test' },
+      { emailVerified: true },
+      {},
+    ]) {
+      const res = await patch(body, tokens.accessToken);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+    }
+    await patch({ displayName: 'X' }, 'not-a-real-token-but-long-enough').expect(401);
+  });
+});
+
 describe('API hygiene', () => {
   it('denies by default with a stable error shape and request id', async () => {
     const res = await api().get('/users/me').expect(401);
@@ -306,8 +374,9 @@ describe('API hygiene', () => {
       .expect(413);
   });
 
-  it('health endpoints', async () => {
+  it('health endpoints and the public OpenAPI document', async () => {
     await api().get('/health/live').expect(200);
+    expect((await api().get('/openapi.json').expect(200)).body.openapi).toBe('3.1.0');
     await api().get('/health/ready').expect(200);
   });
 });
